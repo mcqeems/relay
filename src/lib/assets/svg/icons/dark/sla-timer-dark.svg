@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="SLA Timer Icon (Dark Theme)">
+  <defs>
+    <linearGradient id="st-grad-dark" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+  <line x1="19" y1="6" x2="29" y2="6" stroke="#F1F5F9" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="24" y1="6" x2="24" y2="11" stroke="#F1F5F9" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="35" y1="12" x2="39" y2="15" stroke="#F1F5F9" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="24" cy="27" r="15" fill="#1E293B" stroke="#F1F5F9" stroke-width="2.4"/>
+  <path d="M24 27V15a12 12 0 0 1 10.4 18L24 27z" fill="url(#st-grad-dark)"/>
+  <polyline points="24,18 24,27 31,31" fill="none" stroke="#F1F5F9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

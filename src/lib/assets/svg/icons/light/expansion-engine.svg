@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Expansion Engine Icon">
+  <rect x="8" y="30" width="6" height="10" rx="1" fill="#00B4DB"/>
+  <rect x="17" y="25" width="6" height="15" rx="1" fill="#1E56FF"/>
+  <rect x="26" y="21" width="6" height="19" rx="1" fill="#6C28FE"/>
+  <rect x="35" y="16" width="6" height="24" rx="1" fill="#00C49F"/>
+  <polyline points="9,24 19,15 26,20 39,8" fill="none" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="32,8 39,8 39,15" fill="none" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="6" y1="41" x2="43" y2="41" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

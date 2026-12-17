@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Deal Pipeline Icon">
+  <defs>
+    <linearGradient id="dp-grad-light" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#00C49F"/>
+      <stop offset="50%" stop-color="#00B4DB"/>
+      <stop offset="100%" stop-color="#6C28FE"/>
+    </linearGradient>
+  </defs>
+  <path d="M7 9h34l-3 7H10L7 9z" fill="#00C49F" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M12 20h24l-8 11v8l-8 3V31l-8-11z" fill="url(#dp-grad-light)" stroke="#0F172A" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

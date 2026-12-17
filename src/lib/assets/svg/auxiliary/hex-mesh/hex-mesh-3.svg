@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 190" role="img" aria-label="RELAY Hexagonal Connection Mesh Stage 3">
+  <g stroke="#1E56FF" stroke-width="1.8" opacity="0.7" fill="none">
+    <polygon points="95,20 160,57 160,132 95,170 30,132 30,57"/>
+    <line x1="95" y1="20" x2="95" y2="170"/>
+    <line x1="30" y1="57" x2="160" y2="132"/>
+    <line x1="160" y1="57" x2="30" y2="132"/>
+  </g>
+  <circle cx="95" cy="20" r="10" fill="#00C49F"/>
+  <circle cx="160" cy="57" r="10" fill="#00B4DB"/>
+  <circle cx="160" cy="132" r="10" fill="#1E56FF"/>
+  <circle cx="95" cy="170" r="10" fill="#6C28FE"/>
+  <circle cx="30" cy="132" r="10" fill="#6C28FE"/>
+  <circle cx="30" cy="57" r="10" fill="#00C49F"/>
+  <circle cx="95" cy="95" r="11" fill="#1E56FF"/>
+</svg>

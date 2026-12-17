@@ -1,0 +1,85 @@
+@import 'tailwindcss';
+
+@theme {
+	--color-brand-teal: #00c49f;
+	--color-brand-cyan: #00b4db;
+	--color-brand-blue: #1e56ff;
+	--color-brand-indigo: #6c28fe;
+	--color-brand-slate: #0f172a;
+	--color-brand-ink: #0b1120;
+	--color-brand-surface: #f8f9fb;
+
+	--font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+	--font-sans: 'Inter', system-ui, sans-serif;
+
+	--background-image-relay: linear-gradient(
+		90deg,
+		#00c49f 0%,
+		#00b4db 35%,
+		#1e56ff 70%,
+		#6c28fe 100%
+	);
+	--background-image-relay-teal: linear-gradient(90deg, #00c49f 0%, #00b4db 100%);
+	--background-image-relay-blue: linear-gradient(90deg, #1e56ff 0%, #6c28fe 100%);
+}
+
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		font-family: var(--font-sans);
+		color: var(--color-brand-slate);
+		background-color: var(--color-brand-surface);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+	}
+
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-display);
+		text-wrap: balance;
+	}
+
+	img,
+	svg {
+		display: block;
+	}
+
+	:where(a, button):focus-visible {
+		outline: 2px solid var(--color-brand-blue);
+		outline-offset: 2px;
+	}
+
+	:where(.bg-brand-ink, .bg-brand-slate, footer) :where(a, button):focus-visible {
+		outline-color: var(--color-brand-cyan);
+	}
+}
+
+@layer components {
+	.accent-top-bar {
+		position: relative;
+		overflow: clip;
+	}
+
+	.accent-top-bar::before {
+		content: '';
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline: 0;
+		block-size: 8px;
+		background-image: var(--background-image-relay);
+	}
+
+	.accent-dot-matrix {
+		background-image: radial-gradient(circle, currentColor 1.75px, transparent 1.75px);
+		background-size: 12px 12px;
+	}
+
+	.accent-skew-banner {
+		clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	}
+}

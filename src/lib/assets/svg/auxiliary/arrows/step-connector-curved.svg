@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 92" role="img" aria-label="RELAY Curved Dashed Step Connector">
+  <defs>
+    <linearGradient id="step-conn-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#00C49F"/>
+      <stop offset="35%" stop-color="#00B4DB"/>
+      <stop offset="70%" stop-color="#1E56FF"/>
+      <stop offset="100%" stop-color="#6C28FE"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2, 4)">
+    <circle cx="14" cy="72" r="9" fill="#00C49F"/>
+    <path d="M 28,72 C 110,72 110,16 200,16 L 280,16"
+          fill="none" stroke="url(#step-conn-grad)" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
+    <polyline points="270,6 284,16 270,26" fill="none" stroke="#6C28FE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 190" role="img" aria-label="RELAY Handoff Flow Ribbons">
+  <defs>
+    <linearGradient id="ribbon-grad-h" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#00C49F"/>
+      <stop offset="35%" stop-color="#00B4DB"/>
+      <stop offset="70%" stop-color="#1E56FF"/>
+      <stop offset="100%" stop-color="#6C28FE"/>
+    </linearGradient>
+    <linearGradient id="ribbon-grad-rev" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#6C28FE"/>
+      <stop offset="40%" stop-color="#1E56FF"/>
+      <stop offset="75%" stop-color="#00B4DB"/>
+      <stop offset="100%" stop-color="#00C49F"/>
+    </linearGradient>
+  </defs>
+  <path d="M 0,150 C 140,35 280,165 440,95 C 580,35 720,165 960,55"
+        fill="none" stroke="url(#ribbon-grad-rev)" stroke-width="18" stroke-linecap="round"/>
+  <path d="M 0,92 C 180,18 320,178 510,82 C 670,2 790,152 960,118"
+        fill="none" stroke="url(#ribbon-grad-h)" stroke-width="13" stroke-linecap="round" opacity="0.88"/>
+  <path d="M 0,118 C 190,158 340,24 540,126 C 700,192 820,66 960,26"
+        fill="none" stroke="url(#ribbon-grad-rev)" stroke-width="8" stroke-linecap="round" opacity="0.72"/>
+</svg>

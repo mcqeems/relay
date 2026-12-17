@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Health Indicator Icon (Dark Theme)">
+  <defs>
+    <linearGradient id="hi-grad-dark" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+  <path d="M24 41S7 30.8 7 18.5A9.5 9.5 0 0 1 24 12.6 9.5 9.5 0 0 1 41 18.5C41 30.8 24 41 24 41z"
+        fill="url(#hi-grad-dark)" stroke="#F1F5F9" stroke-width="2.4" stroke-linejoin="round"/>
+  <polyline points="6,25 16,25 20,17 25,31 29,22 33,25 42,25"
+            fill="none" stroke="#F1F5F9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Client Portal Icon">
+  <defs>
+    <linearGradient id="cp-grad-light" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#00C49F"/>
+      <stop offset="50%" stop-color="#00B4DB"/>
+      <stop offset="100%" stop-color="#6C28FE"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="8" width="34" height="28" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.4"/>
+  <path d="M6 12a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v5H6v-5z" fill="url(#cp-grad-light)" stroke="#0F172A" stroke-width="2.4"/>
+  <circle cx="11.5" cy="12.5" r="1.4" fill="#0F172A"/>
+  <circle cx="16.5" cy="12.5" r="1.4" fill="#0F172A"/>
+  <circle cx="21.5" cy="12.5" r="1.4" fill="#0F172A"/>
+  <circle cx="34" cy="27" r="4.5" fill="#00C49F" stroke="#0F172A" stroke-width="2.2"/>
+  <path d="M26 40c0-4.2 3.6-7 8-7s8 2.8 8 7H26z" fill="#00B4DB" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>
