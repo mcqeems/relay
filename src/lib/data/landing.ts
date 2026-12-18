@@ -2,6 +2,10 @@ import stageCube1 from '#lib/assets/images/sphere_1.webp';
 import stageCube2 from '#lib/assets/images/sphere_2.webp';
 import stageCube3 from '#lib/assets/images/sphere_3.webp';
 import stageCube4 from '#lib/assets/images/sphere_4.webp';
+import sparklineNrr from '#lib/assets/svg/etc/sparkline-nrr.svg';
+import sparklineOnboardTime from '#lib/assets/svg/etc/sparkline-onboard-time.svg';
+import sparklinePipelineVelocity from '#lib/assets/svg/etc/sparkline-pipeline-velocity.svg';
+import sparklineRejectionRate from '#lib/assets/svg/etc/sparkline-rejection-rate.svg';
 import dealPipelineIcon from '#lib/assets/svg/icons/light/deal-pipeline.svg';
 import expansionEngineIcon from '#lib/assets/svg/icons/light/expansion-engine.svg';
 import handoffGateIcon from '#lib/assets/svg/icons/light/handoff-gate.svg';
@@ -60,36 +64,28 @@ export const executiveKpis = [
 		label: 'Avg. Time-to-Onboard',
 		delta: '-1.8 Hari',
 		deltaClass: 'bg-brand-teal/15 text-brand-teal',
-		stroke: '#00c49f',
-		line: 'M0 24 C22 22, 40 28, 60 20 C82 12, 100 18, 120 14',
-		area: 'M0 24 C22 22, 40 28, 60 20 C82 12, 100 18, 120 14 L120 36 L0 36 Z'
+		sparkline: sparklineOnboardTime
 	},
 	{
 		value: '3.1%',
 		label: 'Handoff Rejection Rate',
 		delta: '-0.5%',
 		deltaClass: 'bg-rose-500/15 text-rose-300',
-		stroke: '#fb7185',
-		line: 'M0 26 C26 24, 48 18, 72 22 C90 25, 106 16, 120 20',
-		area: 'M0 26 C26 24, 48 18, 72 22 C90 25, 106 16, 120 20 L120 36 L0 36 Z'
+		sparkline: sparklineRejectionRate
 	},
 	{
 		value: '+38%',
 		label: 'Pipeline Velocity',
 		delta: '+12% MoM',
 		deltaClass: 'bg-brand-cyan/15 text-brand-cyan',
-		stroke: '#00b4db',
-		line: 'M0 28 C28 28, 48 20, 70 21 C92 22, 105 11, 120 6',
-		area: 'M0 28 C28 28, 48 20, 70 21 C92 22, 105 11, 120 6 L120 36 L0 36 Z'
+		sparkline: sparklinePipelineVelocity
 	},
 	{
 		value: '118%',
 		label: 'Net Revenue Retention',
 		delta: null,
 		deltaClass: '',
-		stroke: '#6c28fe',
-		line: 'M0 30 C25 29, 48 24, 70 18 C92 12, 108 10, 120 4',
-		area: 'M0 30 C25 29, 48 24, 70 18 C92 12, 108 10, 120 4 L120 36 L0 36 Z'
+		sparkline: sparklineNrr
 	}
 ] as const;
 

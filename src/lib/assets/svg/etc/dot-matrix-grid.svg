@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+	<defs>
+		<linearGradient id="prob-dot-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+			<stop offset="0%" stop-color="#94a3b8" />
+			<stop offset="55%" stop-color="#38bdf8" />
+			<stop offset="100%" stop-color="#6c28fe" />
+		</linearGradient>
+	</defs>
+	<circle cx="6" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="20.5" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="35" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="49.5" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="64" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="78.5" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="93" cy="6" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="6" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="20.5" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="35" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="49.5" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="64" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="78.5" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="93" cy="20.5" r="2.4" fill="#ffffff" fill-opacity="0.5" />
+	<circle cx="6" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="20.5" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="35" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="49.5" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="64" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="78.5" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="93" cy="35" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.52" />
+	<circle cx="6" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="20.5" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="35" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="49.5" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="64" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="78.5" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="93" cy="49.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.44" />
+	<circle cx="6" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="20.5" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="35" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="49.5" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="64" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="78.5" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="93" cy="64" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.36" />
+	<circle cx="6" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="20.5" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="35" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="49.5" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="64" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="78.5" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="93" cy="78.5" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.28" />
+	<circle cx="6" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+	<circle cx="20.5" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+	<circle cx="35" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+	<circle cx="49.5" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+	<circle cx="64" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+	<circle cx="78.5" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+	<circle cx="93" cy="93" r="2.4" fill="url(#prob-dot-grad)" fill-opacity="0.2" />
+</svg>

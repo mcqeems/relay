@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 81">
+	<defs>
+		<linearGradient id="dom-step-grad" x1="5%" y1="98%" x2="95%" y2="5%">
+			<stop offset="0%" stop-color="#6c28fe" />
+			<stop offset="38%" stop-color="#1e56ff" />
+			<stop offset="72%" stop-color="#00b4db" />
+			<stop offset="100%" stop-color="#00c49f" />
+		</linearGradient>
+	</defs>
+	<path d="M0 81 10 70q3-3 8-3h17q6 0 6-6V44q0-6 6-6h19q6 0 6-6V18q0-3 2-5L88 0v81Z" fill="url(#dom-step-grad)" />
+</svg>

@@ -1,5 +1,8 @@
 <script lang="ts">
 	import arrowDashed from '#lib/assets/svg/auxiliary/arrows/step-connector-curved.svg';
+	import arrowRightIcon from '#lib/assets/svg/etc/icon-arrow-right.svg';
+	import lockGradientIcon from '#lib/assets/svg/etc/icon-lock-gradient.svg';
+	import playIcon from '#lib/assets/svg/etc/icon-play.svg';
 	import meshNetwork from '#lib/assets/images/mesh-network.webp';
 	import FoldedRibbonTab from '#lib/components/ui/FoldedRibbonTab.svelte';
 
@@ -46,26 +49,20 @@
 					class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-relay px-6 py-3 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
 				>
 					<span>Mulai Gratis</span>
-					<svg
+					<img
+						src={arrowRightIcon}
+						alt=""
 						aria-hidden="true"
-						viewBox="0 0 16 16"
+						width="16"
+						height="16"
 						class="size-4"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-					>
-						<path stroke-linecap="round" stroke-linejoin="round" d="M3 8h10m-4-4 4 4-4 4" />
-					</svg>
+					/>
 				</a>
 				<a
 					href="#handoff"
 					class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-slate px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
 				>
-					<svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 fill-current">
-						<path
-							d="M4 3.2v9.6a.6.6 0 0 0 .92.5l7.6-4.8a.6.6 0 0 0 0-1l-7.6-4.8a.6.6 0 0 0-.92.5Z"
-						/>
-					</svg>
+					<img src={playIcon} alt="" aria-hidden="true" width="14" height="14" class="size-3.5" />
 					<span>Lihat Alur Kerja</span>
 				</a>
 			</div>
@@ -144,19 +141,14 @@
 							class="rounded-tl-none rounded-tr-[14.5px] rounded-br-[14.5px] rounded-bl-[14.5px] bg-white/95 p-5 pt-8 backdrop-blur-sm"
 						>
 							<div class="flex items-center gap-3">
-								<svg aria-hidden="true" viewBox="0 0 24 24" class="size-6 shrink-0">
-									<defs>
-										<linearGradient id="handoff-lock-grad" x1="50%" y1="0%" x2="50%" y2="100%">
-											<stop offset="0%" stop-color="#00c49f" />
-											<stop offset="55%" stop-color="#1e56ff" />
-											<stop offset="100%" stop-color="#6c28fe" />
-										</linearGradient>
-									</defs>
-									<path
-										d="M7 10V7.5a5 5 0 0 1 10 0V10h1.5A2.5 2.5 0 0 1 21 12.5v7A2.5 2.5 0 0 1 18.5 22h-13A2.5 2.5 0 0 1 3 19.5v-7A2.5 2.5 0 0 1 5.5 10H7Zm2 0h6V7.5a3 3 0 0 0-6 0V10Zm3 4a1.5 1.5 0 0 0-.75 2.8V18a.75.75 0 0 0 1.5 0v-1.2A1.5 1.5 0 0 0 12 14Z"
-										fill="url(#handoff-lock-grad)"
-									/>
-								</svg>
+								<img
+									src={lockGradientIcon}
+									alt=""
+									aria-hidden="true"
+									width="24"
+									height="24"
+									class="size-6 shrink-0"
+								/>
 								<div>
 									<p class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
 										HANDOFF GATE —

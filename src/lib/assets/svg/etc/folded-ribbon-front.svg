@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 58">
+	<defs>
+		<linearGradient id="fold-front" x1="0%" y1="40%" x2="92%" y2="18%">
+			<stop offset="0%" stop-color="#00c49f" />
+			<stop offset="40%" stop-color="#12a2c7" />
+			<stop offset="82%" stop-color="#1878ea" />
+			<stop offset="100%" stop-color="#1b6be6" />
+		</linearGradient>
+	</defs>
+	<path d="M0 48V11A11 11 0 0 1 11 0h77c-4 .5-8.5 8.5-13 19.5C70 31 63.5 35 53 35H13Z" fill="url(#fold-front)" />
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 95">
+	<defs>
+		<linearGradient id="prob-step-grad" x1="28%" y1="18%" x2="96%" y2="96%">
+			<stop offset="0%" stop-color="#00c49f" />
+			<stop offset="35%" stop-color="#0ea5e9" />
+			<stop offset="72%" stop-color="#2563eb" />
+			<stop offset="100%" stop-color="#6c28fe" />
+		</linearGradient>
+	</defs>
+	<path d="M0 95 22 73Q26 69 32 69h32q2.5 0 2.5-2.5V30q0-7 7-7h37.5L135 0v95Z" fill="url(#prob-step-grad)" />
+</svg>

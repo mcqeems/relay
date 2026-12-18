@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140">
+	<defs>
+		<linearGradient id="prob-slash-main" x1="100%" y1="0%" x2="0%" y2="100%">
+			<stop offset="0%" stop-color="#00c49f" />
+			<stop offset="32%" stop-color="#0ea5e9" />
+			<stop offset="68%" stop-color="#2563eb" />
+			<stop offset="100%" stop-color="#6c28fe" />
+		</linearGradient>
+		<linearGradient id="prob-slash-top" x1="100%" y1="0%" x2="0%" y2="100%">
+			<stop offset="0%" stop-color="#b9cbe0" stop-opacity="0.85" />
+			<stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.55" />
+		</linearGradient>
+		<linearGradient id="prob-slash-bot" x1="100%" y1="0%" x2="0%" y2="100%">
+			<stop offset="0%" stop-color="#4a9de0" stop-opacity="0.85" />
+			<stop offset="100%" stop-color="#8ab4f8" stop-opacity="0.65" />
+		</linearGradient>
+	</defs>
+	<polygon points="22,82 82,22 82,40 22,100" fill="url(#prob-slash-top)" />
+	<polygon points="0,140 48,140 140,48 140,0" fill="url(#prob-slash-main)" />
+	<polygon points="82,140 82,122 110,94 128,94" fill="url(#prob-slash-bot)" />
+</svg>

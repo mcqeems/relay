@@ -1,6 +1,5 @@
 <script lang="ts">
 	import arrowChevrons from '#lib/assets/svg/auxiliary/arrows/gate-chevrons.svg';
-	import flowRibbon from '#lib/assets/svg/auxiliary/ribbons/handoff-flow-ribbons.svg';
 	import hexMeshFour from '#lib/assets/svg/auxiliary/hex-mesh/hex-mesh-4.svg';
 	import hexMeshThree from '#lib/assets/svg/auxiliary/hex-mesh/hex-mesh-3.svg';
 	import { handoffStages } from '#lib/data/landing.ts';

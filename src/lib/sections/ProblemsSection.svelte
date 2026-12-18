@@ -1,15 +1,20 @@
 <script lang="ts">
+	import avatarSlate from '#lib/assets/svg/etc/avatar-slate.svg';
+	import avatarUser from '#lib/assets/svg/etc/avatar-user.svg';
+	import boardLinkLine from '#lib/assets/svg/etc/board-link-line.svg';
+	import chartChurnDecline from '#lib/assets/svg/etc/chart-churn-decline.svg';
+	import cornerDiagonalSlashes from '#lib/assets/svg/etc/corner-diagonal-slashes.svg';
+	import cornerSteppedTeal from '#lib/assets/svg/etc/corner-stepped-teal.svg';
+	import dotMatrixGrid from '#lib/assets/svg/etc/dot-matrix-grid.svg';
+	import brokenArrowsIcon from '#lib/assets/svg/etc/icon-broken-arrows.svg';
+	import checkBoxGreenIcon from '#lib/assets/svg/etc/icon-check-box-green.svg';
+	import checkBoxRedIcon from '#lib/assets/svg/etc/icon-check-box-red.svg';
+	import voiceBarsIcon from '#lib/assets/svg/etc/icon-voice-bars.svg';
+	import voiceWaveform from '#lib/assets/svg/etc/voice-waveform.svg';
 	import slaTimerIcon from '#lib/assets/svg/icons/light/sla-timer.svg';
 	import FoldedRibbonTab from '#lib/components/ui/FoldedRibbonTab.svelte';
 
 	const chatLines = ['w-full', 'w-[88%]', 'w-[95%]', 'w-[50%]'] as const;
-
-	const waveformBars = [
-		4, 7, 12, 18, 24, 15, 9, 6, 11, 16, 8, 5, 10, 14, 20, 13, 7, 9, 15, 11, 6, 13, 19, 12, 17, 9, 7,
-		11, 15, 8, 5
-	] as const;
-
-	const dotIndices = [0, 1, 2, 3, 4, 5, 6] as const;
 
 	const crmRows = [
 		{ bg: '#22d3ee', skin: '#0f766e', bar: 'w-[70%]' },
@@ -44,30 +49,14 @@
 					<div aria-hidden="true" class="h-[46px] w-full shrink-0 bg-relay"></div>
 
 					<!-- Overlapping 7x7 dot-matrix grid straddling the gradient header bar -->
-					<svg
+					<img
+						src={dotMatrixGrid}
+						alt=""
 						aria-hidden="true"
-						viewBox="0 0 100 100"
+						width="104"
+						height="104"
 						class="pointer-events-none absolute top-[14px] right-[18px] z-10 size-[104px]"
-					>
-						<defs>
-							<linearGradient id="prob-dot-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-								<stop offset="0%" stop-color="#94a3b8" />
-								<stop offset="55%" stop-color="#38bdf8" />
-								<stop offset="100%" stop-color="#6c28fe" />
-							</linearGradient>
-						</defs>
-						{#each dotIndices as row (row)}
-							{#each dotIndices as col (col)}
-								<circle
-									cx={6 + col * 14.5}
-									cy={6 + row * 14.5}
-									r="2.4"
-									fill={row < 2 ? '#ffffff' : 'url(#prob-dot-grad)'}
-									fill-opacity={row < 2 ? 0.5 : Math.max(0.18, 0.52 - (row - 2) * 0.08)}
-								/>
-							{/each}
-						{/each}
-					</svg>
+					/>
 
 					<div
 						class="relative z-10 grid flex-1 grid-cols-1 items-center gap-6 px-6 py-5 sm:grid-cols-[0.88fr_1.12fr] sm:px-7"
@@ -90,10 +79,14 @@
 									aria-hidden="true"
 									class="inline-flex size-8 shrink-0 items-end justify-center overflow-hidden rounded-full bg-slate-200"
 								>
-									<svg viewBox="0 0 24 24" class="size-7 text-slate-500">
-										<circle cx="12" cy="8.5" r="4" fill="currentColor" />
-										<path d="M4.5 21.5c1-4.2 4-6.5 7.5-6.5s6.5 2.3 7.5 6.5Z" fill="#334155" />
-									</svg>
+									<img
+										src={avatarSlate}
+										alt=""
+										aria-hidden="true"
+										width="32"
+										height="32"
+										class="size-7"
+									/>
 								</span>
 								<div class="flex-1 space-y-1.5 rounded-lg bg-slate-100/90 px-2.5 py-2.5">
 									{#each chatLines as width (width)}
@@ -111,31 +104,23 @@
 										aria-hidden="true"
 										class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#2b7de9] to-[#1d5fd6]"
 									>
-										<svg viewBox="0 0 20 20" class="size-4 text-white">
-											{#each [5, 11, 15, 9, 5] as barH, idx (idx)}
-												<rect
-													x={2.5 + idx * 3.4}
-													y={(20 - barH) / 2}
-													width="2"
-													height={barH}
-													rx="1"
-													fill="currentColor"
-												/>
-											{/each}
-										</svg>
+										<img
+											src={voiceBarsIcon}
+											alt=""
+											aria-hidden="true"
+											width="16"
+											height="16"
+											class="size-4"
+										/>
 									</span>
-									<svg aria-hidden="true" viewBox="0 0 155 28" class="h-7 flex-1">
-										{#each waveformBars as barH, idx (idx)}
-											<rect
-												x={idx * 5}
-												y={(28 - barH) / 2}
-												width="2.4"
-												height={barH}
-												rx="1.2"
-												fill={idx < 8 ? '#2b7de9' : idx < 10 ? '#60a5fa' : '#cbd5e1'}
-											/>
-										{/each}
-									</svg>
+									<img
+										src={voiceWaveform}
+										alt=""
+										aria-hidden="true"
+										width="155"
+										height="28"
+										class="h-7 min-w-0 flex-1 object-contain"
+									/>
 								</div>
 								<p class="mt-1.5 text-[11.5px] leading-[1.35] font-medium text-brand-slate">
 									Janji laporan tiap Jumat<br />tercecer di luar sistem
@@ -171,64 +156,38 @@
 							<span class="font-bold tabular-nums">+14 Hari Tanpa Kickoff</span>
 						</div>
 						<div class="flex items-center gap-2.5 font-medium text-slate-700">
-							<svg aria-hidden="true" viewBox="0 0 18 18" class="size-[18px] shrink-0" fill="none">
-								<path
-									d="M14.5 9.5V13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2h5.5"
-									stroke="#10b981"
-									stroke-width="1.6"
-									stroke-linecap="round"
-									fill="#ecfdf5"
-								/>
-								<path
-									d="M6.2 9.2 8.7 11.7 15.2 4.8"
-									stroke="#10b981"
-									stroke-width="1.8"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
+							<img
+								src={checkBoxGreenIcon}
+								alt=""
+								aria-hidden="true"
+								width="18"
+								height="18"
+								class="size-[18px] shrink-0"
+							/>
 							<span>Logo &amp; panduan merek</span>
 						</div>
 						<div class="flex items-center gap-2.5 font-medium text-slate-700">
-							<svg aria-hidden="true" viewBox="0 0 18 18" class="size-[18px] shrink-0" fill="none">
-								<path
-									d="M14.5 9.5V13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2h5.5"
-									stroke="#ef4444"
-									stroke-width="1.6"
-									stroke-linecap="round"
-									fill="#fef2f2"
-								/>
-								<path
-									d="M6.2 9.2 8.7 11.7 15.2 4.8"
-									stroke="#ef4444"
-									stroke-width="1.8"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
+							<img
+								src={checkBoxRedIcon}
+								alt=""
+								aria-hidden="true"
+								width="18"
+								height="18"
+								class="size-[18px] shrink-0"
+							/>
 							<span>Akses akun iklan</span>
 						</div>
 					</div>
 
 					<!-- 45-degree chamfered rounded stepped corner -->
-					<svg
+					<img
+						src={cornerSteppedTeal}
+						alt=""
 						aria-hidden="true"
-						viewBox="0 0 135 95"
+						width="154"
+						height="108"
 						class="pointer-events-none absolute right-0 bottom-0 h-[108px] w-[154px]"
-					>
-						<defs>
-							<linearGradient id="prob-step-grad" x1="28%" y1="18%" x2="96%" y2="96%">
-								<stop offset="0%" stop-color="#00c49f" />
-								<stop offset="35%" stop-color="#0ea5e9" />
-								<stop offset="72%" stop-color="#2563eb" />
-								<stop offset="100%" stop-color="#6c28fe" />
-							</linearGradient>
-						</defs>
-						<path
-							d="M0 95 22 73Q26 69 32 69h32q2.5 0 2.5-2.5V30q0-7 7-7h37.5L135 0v95Z"
-							fill="url(#prob-step-grad)"
-						/>
-					</svg>
+					/>
 				</article>
 			</div>
 
@@ -247,66 +206,25 @@
 
 					<!-- L-axis declining churn chart with arrowhead & triangle warning -->
 					<div class="relative z-10 mt-5 max-w-[196px]">
-						<svg aria-hidden="true" viewBox="0 0 185 84" class="h-[84px] w-full overflow-visible">
-							<defs>
-								<linearGradient id="prob-churn-fill" x1="0%" y1="15%" x2="0%" y2="100%">
-									<stop offset="0%" stop-color="#ef4444" stop-opacity="0.24" />
-									<stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
-								</linearGradient>
-							</defs>
-							<!-- Vertical-fade area fill -->
-							<path
-								d="M4 18C32 18 46 38 66 47c16 7 28-10 46-4 17 5 33 21 51 28v8H4Z"
-								fill="url(#prob-churn-fill)"
-							/>
-							<!-- L-shaped light gray axes -->
-							<path d="M4 6v73h172" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
-							<!-- Declining trend line -->
-							<path
-								d="M4 18C32 18 46 38 66 47c16 7 28-10 46-4 17 5 33 21 50 27"
-								fill="none"
-								stroke="#e5534b"
-								stroke-width="2.5"
-								stroke-linecap="round"
-							/>
-							<!-- Arrowhead -->
-							<polygon points="156,76 168,72 162,62" fill="#e5534b" />
-							<!-- Rounded coral warning triangle -->
-							<path
-								d="M148 10.5c1.1-2 3.9-2 5 0l10.8 19.2c1.1 1.9-.3 4.3-2.5 4.3h-21.6c-2.2 0-3.6-2.4-2.5-4.3Z"
-								fill="#e5534b"
-							/>
-							<rect x="149.4" y="18.2" width="2.2" height="7.6" rx="1.1" fill="#ffffff" />
-							<circle cx="150.5" cy="29.3" r="1.3" fill="#ffffff" />
-						</svg>
+						<img
+							src={chartChurnDecline}
+							alt=""
+							aria-hidden="true"
+							width="185"
+							height="84"
+							class="h-[84px] w-full object-contain"
+						/>
 					</div>
 
 					<!-- Asymmetric triple 45-degree diagonal slashes -->
-					<svg
+					<img
+						src={cornerDiagonalSlashes}
+						alt=""
 						aria-hidden="true"
-						viewBox="0 0 140 140"
+						width="156"
+						height="156"
 						class="pointer-events-none absolute right-0 bottom-0 size-[156px]"
-					>
-						<defs>
-							<linearGradient id="prob-slash-main" x1="100%" y1="0%" x2="0%" y2="100%">
-								<stop offset="0%" stop-color="#00c49f" />
-								<stop offset="32%" stop-color="#0ea5e9" />
-								<stop offset="68%" stop-color="#2563eb" />
-								<stop offset="100%" stop-color="#6c28fe" />
-							</linearGradient>
-							<linearGradient id="prob-slash-top" x1="100%" y1="0%" x2="0%" y2="100%">
-								<stop offset="0%" stop-color="#b9cbe0" stop-opacity="0.85" />
-								<stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.55" />
-							</linearGradient>
-							<linearGradient id="prob-slash-bot" x1="100%" y1="0%" x2="0%" y2="100%">
-								<stop offset="0%" stop-color="#4a9de0" stop-opacity="0.85" />
-								<stop offset="100%" stop-color="#8ab4f8" stop-opacity="0.65" />
-							</linearGradient>
-						</defs>
-						<polygon points="22,82 82,22 82,40 22,100" fill="url(#prob-slash-top)" />
-						<polygon points="0,140 48,140 140,48 140,0" fill="url(#prob-slash-main)" />
-						<polygon points="82,140 82,122 110,94 128,94" fill="url(#prob-slash-bot)" />
-					</svg>
+					/>
 				</article>
 
 				<!-- Card 4: Alat Kerja Terpecah-Pecah -->
@@ -342,13 +260,11 @@
 														class="inline-flex size-5 shrink-0 items-end justify-center overflow-hidden rounded-full"
 														style="background-color: {row.bg}"
 													>
-														<svg viewBox="0 0 16 16" class="size-4">
-															<circle cx="8" cy="5.5" r="2.6" fill={row.skin} />
-															<path
-																d="M3 14.5c.7-2.8 2.6-4.2 5-4.2s4.3 1.4 5 4.2Z"
-																fill={row.skin}
-															/>
-														</svg>
+														<span
+															class="block size-4 mask-contain mask-center mask-no-repeat"
+															style:background-color={row.skin}
+															style:mask-image={`url("${avatarUser}")`}
+														></span>
 													</span>
 													<span class="h-[5px] rounded-full bg-slate-200/90 {row.bar}"></span>
 												</div>
@@ -357,22 +273,14 @@
 									</div>
 
 									<!-- Broken crossed arrows icon -->
-									<svg
+									<img
+										src={brokenArrowsIcon}
+										alt=""
 										aria-hidden="true"
-										viewBox="0 0 24 24"
-										class="size-6 shrink-0 self-center text-slate-400"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="1.8"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									>
-										<path d="M5 5l14 14" />
-										<path d="M19 5l-5 5" />
-										<path d="M10 14l-5 5" />
-										<path d="M15 5h4v4" />
-										<path d="M5 15v4h4" />
-									</svg>
+										width="24"
+										height="24"
+										class="size-6 shrink-0 self-center"
+									/>
 
 									<!-- Project Board mini-card -->
 									<div
@@ -408,16 +316,14 @@
 											</div>
 
 											<!-- Spanning purple connector pill & link line -->
-											<svg
+											<img
+												src={boardLinkLine}
+												alt=""
 												aria-hidden="true"
-												viewBox="0 0 16 18"
-												class="pointer-events-none absolute bottom-[34px] left-[50%] h-4 w-3.5 text-slate-400"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="1.5"
-											>
-												<path d="M2 1 11 17" />
-											</svg>
+												width="14"
+												height="16"
+												class="pointer-events-none absolute bottom-[34px] left-[50%] h-4 w-3.5"
+											/>
 											<span
 												aria-hidden="true"
 												class="absolute bottom-[28px] left-[48%] h-2.5 w-[38%] rounded-sm bg-brand-indigo shadow-xs"

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+	<polygon points="40.00,8.00 67.70,24.00 67.70,56.00 40.00,72.00 12.30,56.00 12.30,24.00" fill="none" stroke="#cbd5e1" stroke-width="1" />
+	<polygon points="40.00,16.96 59.94,28.48 59.94,51.52 40.00,63.04 20.06,51.52 20.06,28.48" fill="none" stroke="#cbd5e1" stroke-width="1" />
+	<polygon points="40.00,25.60 52.47,32.80 52.47,47.20 40.00,54.40 27.54,47.20 27.54,32.80" fill="none" stroke="#cbd5e1" stroke-width="1" />
+	<line x1="40" y1="40" x2="40" y2="8" stroke="#e2e8f0" stroke-width="0.9" />
+	<line x1="40" y1="40" x2="67.7" y2="24" stroke="#e2e8f0" stroke-width="0.9" />
+	<line x1="40" y1="40" x2="67.7" y2="56" stroke="#e2e8f0" stroke-width="0.9" />
+	<line x1="40" y1="40" x2="40" y2="72" stroke="#e2e8f0" stroke-width="0.9" />
+	<line x1="40" y1="40" x2="12.3" y2="56" stroke="#e2e8f0" stroke-width="0.9" />
+	<line x1="40" y1="40" x2="12.3" y2="24" stroke="#e2e8f0" stroke-width="0.9" />
+	<polygon points="40,14 62,27 61,51 40,66 19,50 28,31" fill="#00c49f" fill-opacity="0.24" stroke="#00a887" stroke-width="1.8" stroke-linejoin="round" />
+</svg>

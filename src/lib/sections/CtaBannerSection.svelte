@@ -1,6 +1,6 @@
 <script lang="ts">
 	import flowRibbon from '#lib/assets/svg/auxiliary/ribbons/handoff-flow-ribbons.svg';
-	import meshNetwork from '#lib/assets/images/mesh-network.webp';
+	import arrowRightIcon from '#lib/assets/svg/etc/icon-arrow-right.svg';
 </script>
 
 <section
@@ -35,16 +35,7 @@
 				class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-relay px-6 py-3 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
 			>
 				<span>Jadwalkan Demo</span>
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 16 16"
-					class="size-4"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-				>
-					<path stroke-linecap="round" stroke-linejoin="round" d="M3 8h10m-4-4 4 4-4 4" />
-				</svg>
+				<img src={arrowRightIcon} alt="" aria-hidden="true" width="16" height="16" class="size-4" />
 			</a>
 			<a
 				href="#handoff"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import sectorSlashes from '#lib/assets/svg/etc/sector-slashes.svg';
 	import { sectors } from '#lib/data/landing.ts';
 </script>
 
@@ -34,14 +35,12 @@
 							>
 								<span class="truncate">{sector.title}</span>
 							</div>
-							<svg
+							<span
 								aria-hidden="true"
-								viewBox="0 0 38 34"
-								class="-ml-[13px] h-[34px] w-[38px] shrink-0"
-							>
-								<polygon points="19,0 25.5,0 12.5,34 6,34" fill={sector.slashColor} />
-								<polygon points="31,0 37.5,0 24.5,34 18,34" fill={sector.slashColor} />
-							</svg>
+								class="-ml-[13px] block h-[34px] w-[38px] shrink-0 mask-contain mask-center mask-no-repeat"
+								style:background-color={sector.slashColor}
+								style:mask-image={`url("${sectorSlashes}")`}
+							></span>
 						</div>
 
 						<!-- White card body -->

@@ -9,8 +9,8 @@
 	--color-brand-ink: #0b1120;
 	--color-brand-surface: #f8f9fb;
 
-	--font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-	--font-sans: 'Inter', system-ui, sans-serif;
+	--font-display: 'BlinkMacSystemFont', system-ui, sans-serif;
+	--font-sans: 'BlinkMacSystemFont', system-ui, sans-serif;
 
 	--background-image-relay: linear-gradient(
 		90deg,

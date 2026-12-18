@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+	<defs>
+		<linearGradient id="handoff-lock-grad" x1="50%" y1="0%" x2="50%" y2="100%">
+			<stop offset="0%" stop-color="#00c49f" />
+			<stop offset="55%" stop-color="#1e56ff" />
+			<stop offset="100%" stop-color="#6c28fe" />
+		</linearGradient>
+	</defs>
+	<path d="M7 10V7.5a5 5 0 0 1 10 0V10h1.5A2.5 2.5 0 0 1 21 12.5v7A2.5 2.5 0 0 1 18.5 22h-13A2.5 2.5 0 0 1 3 19.5v-7A2.5 2.5 0 0 1 5.5 10H7Zm2 0h6V7.5a3 3 0 0 0-6 0V10Zm3 4a1.5 1.5 0 0 0-.75 2.8V18a.75.75 0 0 0 1.5 0v-1.2A1.5 1.5 0 0 0 12 14Z" fill="url(#handoff-lock-grad)" />
+</svg>

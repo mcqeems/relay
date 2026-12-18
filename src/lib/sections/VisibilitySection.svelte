@@ -152,22 +152,7 @@
 								{/if}
 							</div>
 							<p class="mt-1 text-xs text-slate-400">{kpi.label}</p>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 120 36"
-								preserveAspectRatio="none"
-								class="mt-3 h-10 w-full"
-							>
-								<path d={kpi.area} fill={kpi.stroke} fill-opacity="0.16" />
-								<path
-									d={kpi.line}
-									fill="none"
-									stroke={kpi.stroke}
-									stroke-width="2"
-									stroke-linecap="round"
-									vector-effect="non-scaling-stroke"
-								/>
-							</svg>
+							<img src={kpi.sparkline} alt="" aria-hidden="true" class="mt-3 h-10 w-full" />
 						</div>
 					{/each}
 				</div>

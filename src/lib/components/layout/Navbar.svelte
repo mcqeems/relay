@@ -1,4 +1,6 @@
 <script lang="ts">
+	import closeIcon from '#lib/assets/svg/etc/icon-close.svg';
+	import menuIcon from '#lib/assets/svg/etc/icon-menu.svg';
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 	import { navLinks } from '#lib/data/landing.ts';
 
@@ -8,13 +10,6 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (menuOpen = false)} />
 
 <header class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-	<a
-		href="#main-content"
-		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-slate focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-	>
-		Lewati ke konten utama
-	</a>
-
 	<div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
 		<a href="#top" aria-label="RELAY Beranda" class="shrink-0 rounded-md">
 			<BrandLogo />
@@ -58,29 +53,14 @@
 			aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
 			onclick={() => (menuOpen = !menuOpen)}
 		>
-			{#if menuOpen}
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 24 24"
-					class="size-5"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-				>
-					<path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
-				</svg>
-			{:else}
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 24 24"
-					class="size-5"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-				>
-					<path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
-				</svg>
-			{/if}
+			<img
+				src={menuOpen ? closeIcon : menuIcon}
+				alt=""
+				aria-hidden="true"
+				width="20"
+				height="20"
+				class="size-5"
+			/>
 		</button>
 	</div>
 
