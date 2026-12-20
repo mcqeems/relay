@@ -1,14 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import type { PageServerData } from './$types';
+	import type { ActionData, PageData } from './$types';
+	import DashboardSection from '#lib/sections/dashboard/DashboardSection.svelte';
 
-	let { data }: { data: PageServerData } = $props();
+	let { data, form }: { data: PageData; form: ActionData } = $props();
 </script>
 
-<h1>Hi, {data.user.name}!</h1>
-<p>Your user ID is {data.user.id}.</p>
-<form method="post" action="?/signOut" use:enhance>
-	<button class="rounded-md bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700">
-		Sign out
-	</button>
-</form>
+<svelte:head>
+	<title>Ringkasan — RELAY</title>
+</svelte:head>
+
+<DashboardSection {data} {form} />
