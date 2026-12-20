@@ -1,5 +1,16 @@
 import { relations } from 'drizzle-orm';
-import { mysqlTable, varchar, text, timestamp, boolean, index } from 'drizzle-orm/mysql-core';
+import {
+	mysqlTable,
+	mysqlEnum,
+	varchar,
+	text,
+	timestamp,
+	boolean,
+	index
+} from 'drizzle-orm/mysql-core';
+
+export const userRoleValues = ['sales', 'am', 'admin'] as const;
+export type UserRole = (typeof userRoleValues)[number];
 
 export const user = mysqlTable('user', {
 	id: varchar('id', { length: 36 }).primaryKey(),
@@ -7,6 +18,7 @@ export const user = mysqlTable('user', {
 	email: varchar('email', { length: 255 }).notNull().unique(),
 	emailVerified: boolean('email_verified').default(false).notNull(),
 	image: text('image'),
+	role: mysqlEnum('role', userRoleValues).default('sales').notNull(),
 	createdAt: timestamp('created_at', { fsp: 3 }).defaultNow().notNull(),
 	updatedAt: timestamp('updated_at', { fsp: 3 })
 		.defaultNow()
