@@ -1,11 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
-import type { Actions } from './$types';
-import type { PageServerLoad } from './$types';
-import { auth } from '#lib/server/auth.ts';
 import { APIError } from 'better-auth/api';
-
-const parseEntry = (input: FormDataEntryValue | null): string =>
-	input instanceof File ? input.name : (input ?? '');
+import { auth } from '#lib/server/auth.ts';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = (event) => {
 	if (event.locals.user) {
@@ -15,48 +11,26 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions: Actions = {
-	signInEmail: async (event) => {
+	default: async (event) => {
 		const formData = await event.request.formData();
-		const email = parseEntry(formData.get('email'));
-		const password = parseEntry(formData.get('password'));
+		const rawEmail = formData.get('email');
+		const rawPassword = formData.get('password');
+		const email = typeof rawEmail === 'string' ? rawEmail.trim() : '';
+		const password = typeof rawPassword === 'string' ? rawPassword : '';
+
+		if (!email || !password) {
+			return fail(400, { email, message: 'Email dan kata sandi wajib diisi.' });
+		}
 
 		try {
 			await auth.api.signInEmail({
-				body: {
-					email,
-					password,
-					callbackURL: '/auth/verification-success'
-				}
+				body: { email, password }
 			});
 		} catch (error) {
 			if (error instanceof APIError) {
-				return fail(400, { message: error.message || 'Signin failed' });
+				return fail(400, { email, message: error.message || 'Email atau kata sandi salah.' });
 			}
-			return fail(500, { message: 'Unexpected error' });
-		}
-
-		return redirect(302, '/app');
-	},
-	signUpEmail: async (event) => {
-		const formData = await event.request.formData();
-		const email = parseEntry(formData.get('email'));
-		const password = parseEntry(formData.get('password'));
-		const name = parseEntry(formData.get('name'));
-
-		try {
-			await auth.api.signUpEmail({
-				body: {
-					email,
-					password,
-					name,
-					callbackURL: '/auth/verification-success'
-				}
-			});
-		} catch (error) {
-			if (error instanceof APIError) {
-				return fail(400, { message: error.message || 'Registration failed' });
-			}
-			return fail(500, { message: 'Unexpected error' });
+			return fail(500, { email, message: 'Terjadi kesalahan. Silakan coba lagi.' });
 		}
 
 		return redirect(302, '/app');

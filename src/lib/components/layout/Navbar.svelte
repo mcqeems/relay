@@ -32,7 +32,7 @@
 
 		<div class="hidden items-center gap-4 md:flex">
 			<a
-				href="#cta"
+				href="/login"
 				class="rounded-md px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-slate"
 			>
 				Masuk
@@ -85,7 +85,7 @@
 			</ul>
 			<div class="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3">
 				<a
-					href="#cta"
+					href="/login"
 					class="flex min-h-11 flex-1 items-center justify-center rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-700"
 					onclick={() => (menuOpen = false)}
 				>

@@ -1,0 +1,50 @@
+<script lang="ts">
+	import { Button as BitsButton } from 'bits-ui';
+
+	type Variant = 'primary' | 'dark' | 'outline' | 'ghost';
+	type Size = 'sm' | 'md';
+
+	type ExtraProps = {
+		variant?: Variant;
+		size?: Size;
+		fullWidth?: boolean;
+	};
+
+	const variantClasses: Record<Variant, string> = {
+		primary: 'bg-relay text-white shadow-sm hover:opacity-90',
+		dark: 'bg-brand-slate text-white hover:bg-slate-800',
+		outline: 'border border-slate-300 bg-white text-brand-slate hover:bg-slate-50',
+		ghost: 'text-slate-600 hover:bg-slate-100 hover:text-brand-slate'
+	};
+
+	const sizeClasses: Record<Size, string> = {
+		sm: 'min-h-10 px-4 text-sm',
+		md: 'min-h-12 px-6 text-sm'
+	};
+
+	let {
+		variant = 'primary',
+		size = 'md',
+		fullWidth = false,
+		class: className,
+		ref = $bindable(null),
+		children,
+		...restProps
+	}: BitsButton.RootProps & ExtraProps = $props();
+</script>
+
+<BitsButton.Root
+	bind:ref
+	{...restProps}
+	class={[
+		'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-all active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60',
+		variantClasses[variant],
+		sizeClasses[size],
+		fullWidth && 'w-full',
+		className
+	]
+		.filter(Boolean)
+		.join(' ')}
+>
+	{@render children?.()}
+</BitsButton.Root>
