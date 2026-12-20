@@ -31,7 +31,7 @@
 		indigo: 'bg-brand-indigo text-white shadow-sm hover:opacity-90',
 		slate: 'bg-brand-slate text-white shadow-sm hover:opacity-90',
 		ink: 'bg-brand-ink text-white shadow-sm hover:opacity-90',
-		surface: 'bg-brand-surface text-white shadow-sm hover:opacity-90',
+		surface: 'bg-brand-surface text-brand-slate shadow-sm hover:opacity-90',
 		primaryBlue: 'bg-relay-blue text-white shadow-sm hover:opacity-90',
 		primaryTeal: 'bg-relay-teal text-white shadow-sm hover:opacity-90',
 		dark: 'bg-brand-slate text-white hover:bg-slate-800',
