@@ -86,7 +86,7 @@
 			/>
 		</div>
 
-		<Button type="submit" fullWidth disabled={submitting} class="mt-2">
+		<Button type="submit" fullWidth disabled={submitting} class="mt-2" variant="blue">
 			{#if submitting}
 				<CircleNotch class="size-4 animate-spin" aria-hidden="true" />
 				<span>Memproses...</span>

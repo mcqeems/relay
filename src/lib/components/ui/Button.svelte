@@ -1,7 +1,20 @@
 <script lang="ts">
 	import { Button as BitsButton } from 'bits-ui';
 
-	type Variant = 'primary' | 'dark' | 'outline' | 'ghost';
+	type Variant =
+		| 'primary'
+		| 'dark'
+		| 'outline'
+		| 'ghost'
+		| 'teal'
+		| 'cyan'
+		| 'blue'
+		| 'indigo'
+		| 'slate'
+		| 'ink'
+		| 'surface'
+		| 'primaryBlue'
+		| 'primaryTeal';
 	type Size = 'sm' | 'md';
 
 	type ExtraProps = {
@@ -12,6 +25,15 @@
 
 	const variantClasses: Record<Variant, string> = {
 		primary: 'bg-relay text-white shadow-sm hover:opacity-90',
+		teal: 'bg-brand-teal text-white shadow-sm hover:opacity-90',
+		cyan: 'bg-brand-cyan text-white shadow-sm hover:opacity-90',
+		blue: 'bg-brand-blue text-white shadow-sm hover:opacity-90',
+		indigo: 'bg-brand-indigo text-white shadow-sm hover:opacity-90',
+		slate: 'bg-brand-slate text-white shadow-sm hover:opacity-90',
+		ink: 'bg-brand-ink text-white shadow-sm hover:opacity-90',
+		surface: 'bg-brand-surface text-white shadow-sm hover:opacity-90',
+		primaryBlue: 'bg-relay-blue text-white shadow-sm hover:opacity-90',
+		primaryTeal: 'bg-relay-teal text-white shadow-sm hover:opacity-90',
 		dark: 'bg-brand-slate text-white hover:bg-slate-800',
 		outline: 'border border-slate-300 bg-white text-brand-slate hover:bg-slate-50',
 		ghost: 'text-slate-600 hover:bg-slate-100 hover:text-brand-slate'
