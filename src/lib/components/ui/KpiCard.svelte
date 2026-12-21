@@ -30,9 +30,7 @@
 
 <Card
 	{accent}
-	class={['flex flex-col gap-1.5 p-5 shadow-sm', accent && 'pt-6', className]
-		.filter(Boolean)
-		.join(' ')}
+	class={['flex flex-col gap-1.5 p-5', accent && 'pt-6', className].filter(Boolean).join(' ')}
 >
 	<p class="text-xs font-semibold tracking-[0.06em] text-slate-500 uppercase">
 		{label}

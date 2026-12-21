@@ -12,7 +12,7 @@
 <div
 	{...restProps}
 	class={[
-		'rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl backdrop-blur-sm',
+		'rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-sm',
 		accent && 'accent-top-bar',
 		className
 	]

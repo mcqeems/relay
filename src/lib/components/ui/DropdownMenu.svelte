@@ -57,7 +57,7 @@
 			{align}
 			{sideOffset}
 			class={[
-				'z-50 min-w-52 rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-xl focus:outline-none',
+				'z-50 min-w-52 rounded-xl border border-slate-200/80 bg-white p-1.5 focus:outline-none',
 				contentClass
 			]
 				.filter(Boolean)

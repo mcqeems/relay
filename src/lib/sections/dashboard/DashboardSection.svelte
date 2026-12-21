@@ -21,7 +21,6 @@
 		formatDurationDays,
 		formatIdrCompact,
 		formatSlaRemaining,
-		roleLabels,
 		type RelayRole
 	} from '#lib/format.ts';
 
@@ -133,12 +132,6 @@
 
 	const canEvaluate = $derived(data.user.role === 'admin' || data.user.role === 'am');
 
-	const roleBadgeTones: Record<RelayRole, BadgeTone> = {
-		sales: 'teal',
-		am: 'blue',
-		admin: 'indigo'
-	};
-
 	const roleSubtitles: Record<RelayRole, string> = {
 		admin:
 			'Ringkasan eksekutif lintas pipeline, Handoff Gate, onboarding SLA, dan retensi pendapatan.',
@@ -210,9 +203,6 @@
 				<h1 class="text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
 					Halo, {data.user.name}
 				</h1>
-				<Badge tone={roleBadgeTones[data.user.role]} dot>
-					{roleLabels[data.user.role]}
-				</Badge>
 			</div>
 			<p class="max-w-2xl text-sm leading-relaxed text-slate-600">
 				{roleSubtitles[data.user.role]}
@@ -473,7 +463,7 @@
 	{/if}
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<Card class="p-6 shadow-sm">
+		<Card class="p-6">
 			<div class="flex items-center justify-between gap-3">
 				<div>
 					<h2 class="text-base font-extrabold text-brand-slate">Distribusi Pipeline</h2>
@@ -512,7 +502,7 @@
 			{/if}
 		</Card>
 
-		<Card class="p-6 shadow-sm">
+		<Card class="p-6 ">
 			<div class="flex items-center justify-between gap-3">
 				<div>
 					<h2 class="text-base font-extrabold text-brand-slate">Status & Kesehatan Akun</h2>
@@ -596,7 +586,7 @@
 	</div>
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<Card class="flex flex-col p-6 shadow-sm">
+		<Card class="flex flex-col p-6">
 			<div class="flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<div
@@ -660,7 +650,7 @@
 			</div>
 		</Card>
 
-		<Card class="flex flex-col p-6 shadow-sm">
+		<Card class="flex flex-col p-6">
 			<div class="flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<div class="flex size-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
@@ -737,7 +727,7 @@
 			</div>
 		</Card>
 
-		<Card class="flex flex-col p-6 shadow-sm">
+		<Card class="flex flex-col p-6">
 			<div class="flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<div class="flex size-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
@@ -806,7 +796,7 @@
 			</div>
 		</Card>
 
-		<Card class="flex flex-col p-6 shadow-sm">
+		<Card class="flex flex-col p-6">
 			<div class="flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<div

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Select as BitsSelect } from 'bits-ui';
 	import { CaretDownIcon, CheckIcon } from 'phosphor-svelte';
+	import { fade } from 'svelte/transition';
 
 	export type SelectItem = {
 		value: string;
@@ -67,33 +68,42 @@
 			sideOffset={6}
 			align="start"
 			class={[
-				'z-50 max-h-72 min-w-(--bits-select-anchor-width) overflow-y-auto rounded-xl border border-slate-200/80 bg-white p-1 shadow-xl focus:outline-none',
+				'z-50 max-h-72 min-w-(--bits-select-anchor-width) overflow-y-auto rounded-xl border border-slate-200/80 bg-white p-1 focus:outline-none',
 				contentClass
 			]
 				.filter(Boolean)
 				.join(' ')}
+			forceMount
 		>
-			<BitsSelect.Viewport class="flex flex-col gap-0.5">
-				{#each items as item (item.value)}
-					<BitsSelect.Item
-						value={item.value}
-						label={item.label}
-						disabled={item.disabled}
-						class="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-brand-slate transition-colors outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-slate-100 data-selected:bg-blue-50/80 data-selected:font-semibold data-selected:text-brand-blue"
-					>
-						{#snippet children({ selected })}
-							<span class="truncate">{item.label}</span>
-							{#if selected}
-								<CheckIcon
-									class="size-4 shrink-0 text-brand-blue"
-									weight="bold"
-									aria-hidden="true"
-								/>
-							{/if}
-						{/snippet}
-					</BitsSelect.Item>
-				{/each}
-			</BitsSelect.Viewport>
+			{#snippet child({ wrapperProps, props, open })}
+				{#if open}
+					<div {...wrapperProps}>
+						<div {...props} transition:fade={{ duration: 150 }}>
+							<BitsSelect.Viewport class="flex flex-col gap-0.5">
+								{#each items as item (item.value)}
+									<BitsSelect.Item
+										value={item.value}
+										label={item.label}
+										disabled={item.disabled}
+										class="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm text-brand-slate transition-colors outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-slate-100 data-selected:bg-blue-50/80 data-selected:font-semibold data-selected:text-brand-blue"
+									>
+										{#snippet children({ selected })}
+											<span class="truncate">{item.label}</span>
+											{#if selected}
+												<CheckIcon
+													class="size-4 shrink-0 text-brand-blue"
+													weight="bold"
+													aria-hidden="true"
+												/>
+											{/if}
+										{/snippet}
+									</BitsSelect.Item>
+								{/each}
+							</BitsSelect.Viewport>
+						</div>
+					</div>
+				{/if}
+			{/snippet}
 		</BitsSelect.Content>
 	</BitsSelect.Portal>
 </BitsSelect.Root>

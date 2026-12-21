@@ -162,7 +162,7 @@
 			{#each visibleItems as item (item.dealId)}
 				{@const statusMeta = handoffStatusMeta[item.status]}
 				{@const reviewSla = item.status === 'submitted' ? getReviewSlaHint(item.submittedAt) : null}
-				<Card class="p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+				<Card class="p-4 transition-colors hover:bg-slate-100 sm:p-5">
 					<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 						<!-- Left: identity & status -->
 						<div class="min-w-0 flex-1 space-y-2">

@@ -15,7 +15,7 @@
 	const navItems = $derived.by<AppNavItem[]>(() => {
 		const items: AppNavItem[] = [
 			{
-				label: 'Ringkasan',
+				label: 'Dashboard',
 				href: '/app',
 				icon: ChartLineUpIcon
 			},
@@ -40,7 +40,7 @@
 
 		if (data.user.role === 'admin') {
 			items.push({
-				label: 'Pengaturan',
+				label: 'Settings',
 				href: '/app/settings',
 				icon: GearSixIcon
 			});

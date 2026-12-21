@@ -251,7 +251,7 @@
 								acc.tasksTotal > 0 ? Math.round((acc.tasksApproved / acc.tasksTotal) * 100) : 0}
 							<Card
 								class={[
-									'p-5 transition-all hover:border-slate-300 hover:shadow-2xl',
+									'p-5 transition-all hover:bg-slate-100',
 									acc.healthStatus === 'red' && 'border-l-4 border-l-rose-500',
 									acc.healthStatus === 'yellow' && 'border-l-4 border-l-amber-400',
 									acc.healthStatus === 'green' && 'border-l-4 border-l-emerald-500'

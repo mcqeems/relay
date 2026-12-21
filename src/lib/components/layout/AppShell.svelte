@@ -36,6 +36,12 @@
 		admin: 'indigo'
 	};
 
+	const roleTextClasses: Record<RelayRole, { text: string; dot: string }> = {
+		sales: { text: 'text-teal-800', dot: 'bg-brand-teal' },
+		am: { text: 'text-blue-800', dot: 'bg-brand-blue' },
+		admin: { text: 'text-violet-800', dot: 'bg-brand-indigo' }
+	};
+
 	let {
 		navItems,
 		user,
@@ -64,7 +70,7 @@
 		{#if onNavigate}
 			<BitsDialog.Close
 				aria-label="Tutup menu navigasi"
-				class="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-slate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue lg:hidden"
+				class="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-slate lg:hidden"
 			>
 				<XIcon class="size-4" weight="bold" aria-hidden="true" />
 			</BitsDialog.Close>
@@ -84,7 +90,7 @@
 						class={[
 							'flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold transition-colors',
 							active
-								? 'bg-blue-50/90 text-brand-blue shadow-2xs ring-1 ring-blue-100 ring-inset'
+								? 'bg-blue-50 text-brand-blue'
 								: 'text-slate-600 hover:bg-slate-100 hover:text-brand-slate'
 						].join(' ')}
 					>
@@ -112,13 +118,19 @@
 
 	<div class="shrink-0 border-t border-slate-200/80 p-3">
 		<div class="rounded-xl border border-slate-200/80 bg-brand-surface/80 p-3">
-			<p class="text-[11px] font-semibold tracking-[0.08em] text-slate-500 uppercase">
-				Peran Aktif
-			</p>
-			<div class="mt-1.5 flex items-center justify-between gap-2">
-				<Badge tone={roleBadgeTones[user.role]} dot>
+			<div class="flex items-center justify-between gap-2">
+				<span
+					class={[
+						'inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap',
+						roleTextClasses[user.role].text
+					].join(' ')}
+				>
+					<span
+						class={['size-1.5 shrink-0 rounded-full', roleTextClasses[user.role].dot].join(' ')}
+						aria-hidden="true"
+					></span>
 					{roleLabels[user.role]}
-				</Badge>
+				</span>
 			</div>
 			<p class="mt-2 truncate text-xs font-medium text-slate-600">{user.email}</p>
 		</div>
@@ -138,7 +150,7 @@
 				class="fixed inset-0 z-50 bg-brand-ink/45 backdrop-blur-[2px] lg:hidden"
 			/>
 			<BitsDialog.Content
-				class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col border-r border-slate-200/80 bg-white shadow-2xl focus:outline-none lg:hidden"
+				class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[calc(100%-3rem)] flex-col border-r border-slate-200/80 bg-white shadow-2xl lg:hidden"
 			>
 				<BitsDialog.Title class="sr-only">Menu navigasi</BitsDialog.Title>
 				{@render sidebarBody(() => (mobileOpen = false))}
@@ -165,14 +177,6 @@
 			</div>
 
 			<div class="flex shrink-0 items-center gap-2 sm:gap-3">
-				<a
-					href="/"
-					class="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand-slate"
-				>
-					<HouseIcon class="size-4" aria-hidden="true" />
-					<span class="hidden sm:inline">Beranda</span>
-				</a>
-
 				<DropdownMenu
 					align="end"
 					ariaLabel="Menu akun"
@@ -183,9 +187,6 @@
 						<span class="hidden max-w-36 truncate text-sm font-semibold text-brand-slate sm:inline">
 							{user.name}
 						</span>
-						<Badge tone={roleBadgeTones[user.role]} class="hidden md:inline-flex">
-							{roleLabels[user.role]}
-						</Badge>
 						<CaretDownIcon class="size-3.5 text-slate-500" weight="bold" aria-hidden="true" />
 					{/snippet}
 
