@@ -198,111 +198,136 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<Card class="overflow-hidden shadow-md">
+		<Card class="overflow-hidden shadow-sm">
 			<div class="overflow-x-auto">
-				<table class="w-full min-w-[780px] border-collapse text-left text-sm">
+				<table class="w-full border-collapse text-left text-sm">
 					<thead>
 						<tr
 							class="border-b border-slate-200/80 bg-brand-surface/80 text-xs font-semibold tracking-wide text-slate-500 uppercase"
 						>
-							<th class="px-5 py-3.5">Perusahaan &amp; Kontak</th>
-							<th class="px-4 py-3.5">Sumber</th>
-							<th class="px-4 py-3.5">Pemilik</th>
-							<th class="px-4 py-3.5">Status</th>
-							<th class="px-4 py-3.5">Dibuat</th>
-							<th class="px-5 py-3.5 text-right">Aksi</th>
+							<th class="px-4 py-3">Perusahaan &amp; Kontak</th>
+							<th class="px-3 py-3">Sumber</th>
+							<th class="hidden px-3 py-3 lg:table-cell">Pemilik</th>
+							<th class="px-3 py-3">Status</th>
+							<th class="hidden px-3 py-3 xl:table-cell">Dibuat</th>
+							<th class="px-4 py-3 text-right">Aksi</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-slate-100">
 						{#each filteredLeads as item (item.id)}
 							{@const meta = leadStatusMeta[item.status]}
 							<tr class="transition-colors hover:bg-slate-50/70">
-								<td class="px-5 py-4 align-top">
+								<td class="px-4 py-3.5 align-top">
 									<div class="font-bold text-brand-slate">{item.companyName}</div>
 									<div class="mt-0.5 text-xs font-medium text-slate-700">{item.contactName}</div>
 									{#if item.contactEmail}
 										<div class="mt-1 flex items-center gap-1 text-xs text-slate-500">
 											<EnvelopeSimpleIcon class="size-3.5 shrink-0" aria-hidden="true" />
-											<span>{item.contactEmail}</span>
+											<span class="truncate">{item.contactEmail}</span>
 										</div>
 									{/if}
 									{#if item.notes}
-										<p class="mt-1.5 line-clamp-2 max-w-sm text-xs leading-relaxed text-slate-500">
+										<p class="mt-1 line-clamp-1 max-w-xs text-xs text-slate-500">
 											{item.notes}
 										</p>
 									{/if}
 								</td>
-								<td class="px-4 py-4 align-top text-xs text-slate-600">
+								<td class="px-3 py-3.5 align-top text-xs whitespace-nowrap text-slate-600">
 									{item.source ?? '-'}
 								</td>
-								<td class="px-4 py-4 align-top">
+								<td class="hidden px-3 py-3.5 align-top lg:table-cell">
 									{#if item.ownerName}
 										<div class="flex items-center gap-2">
-											<Avatar name={item.ownerName} size="sm" />
-											<span class="text-xs font-medium text-slate-700">{item.ownerName}</span>
+											<Avatar name={item.ownerName} size="sm" class="size-6 text-[10px]" />
+											<span class="max-w-28 truncate text-xs font-medium text-slate-700">
+												{item.ownerName}
+											</span>
 										</div>
 									{:else}
 										<span class="text-xs text-slate-400">-</span>
 									{/if}
 								</td>
-								<td class="px-4 py-4 align-top">
-									<Badge tone={meta.tone} dot>{meta.label}</Badge>
+								<td class="px-3 py-3.5 align-top">
+									{#if canEdit && item.status !== 'converted'}
+										<form
+											method="post"
+											action="?/updateLeadStatus"
+											class="inline-flex items-center"
+											use:enhance={() => {
+												busyLeadId = item.id;
+												return async ({ update }) => {
+													await update({ reset: false });
+													busyLeadId = null;
+												};
+											}}
+										>
+											<input type="hidden" name="leadId" value={item.id} />
+											<input type="hidden" name="status" value={item.status} />
+											<div class="w-36">
+												<Select
+													items={editableLeadStatusItems}
+													value={item.status}
+													disabled={busyLeadId === item.id}
+													onValueChange={(nextStatus) => {
+														if (nextStatus === item.status) return;
+														const formEl = document.getElementById(
+															`lead-status-submit-${item.id}`
+														) as HTMLButtonElement | null;
+														const hiddenInput = formEl?.form?.elements.namedItem(
+															'status'
+														) as HTMLInputElement | null;
+														if (hiddenInput) {
+															hiddenInput.value = nextStatus;
+															formEl?.form?.requestSubmit();
+														}
+													}}
+													class="min-h-9 rounded-lg px-2.5 text-xs"
+												/>
+											</div>
+											<button
+												id={`lead-status-submit-${item.id}`}
+												type="submit"
+												class="sr-only"
+												tabindex="-1"
+											>
+												Simpan status
+											</button>
+										</form>
+									{:else}
+										<Badge tone={meta.tone} dot>{meta.label}</Badge>
+									{/if}
 								</td>
-								<td class="px-4 py-4 align-top text-xs whitespace-nowrap text-slate-500">
+								<td
+									class="hidden px-3 py-3.5 align-top text-xs whitespace-nowrap text-slate-500 xl:table-cell"
+								>
 									{formatDateId(item.createdAt)}
 								</td>
-								<td class="px-5 py-4 text-right align-top">
-									{#if canEdit && item.status !== 'converted'}
-										<div class="inline-flex flex-wrap items-center justify-end gap-2">
-											<form
-												method="post"
-												action="?/updateLeadStatus"
-												class="inline-flex items-center gap-1.5"
-												use:enhance={() => {
-													busyLeadId = item.id;
-													return async ({ update }) => {
-														await update({ reset: false });
-														busyLeadId = null;
-													};
-												}}
-											>
-												<input type="hidden" name="leadId" value={item.id} />
-												<div class="w-36 text-left">
-													<Select
-														name="status"
-														items={editableLeadStatusItems}
-														value={item.status}
-														class="min-h-9 rounded-lg px-2.5 text-xs"
-													/>
-												</div>
-												<Button
-													type="submit"
-													variant="outline"
-													size="sm"
-													disabled={busyLeadId === item.id}
-													class="min-h-9 px-3 text-xs"
-												>
-													Ubah
-												</Button>
-											</form>
-
-											{#if item.status !== 'disqualified'}
-												<Button
-													type="button"
-													variant="teal"
-													size="sm"
-													class="min-h-9 px-3 text-xs"
-													onclick={() => openConvertDialog(item)}
-												>
-													<SparkleIcon class="size-3.5" weight="fill" aria-hidden="true" />
-													<span>Konversi</span>
-												</Button>
-											{/if}
-										</div>
+								<td class="px-4 py-3.5 text-right align-top">
+									{#if canEdit && item.status !== 'converted' && item.status !== 'disqualified'}
+										<Button
+											type="button"
+											variant="teal"
+											size="sm"
+											class="min-h-9 px-3 text-xs whitespace-nowrap"
+											onclick={() => openConvertDialog(item)}
+										>
+											<SparkleIcon class="size-3.5" weight="fill" aria-hidden="true" />
+											<span>Konversi</span>
+										</Button>
 									{:else if item.status === 'converted'}
-										<span class="text-xs font-medium text-emerald-700">
-											{item.organizationName ? `→ ${item.organizationName}` : 'Sudah dikonversi'}
-										</span>
+										{#if item.organizationId}
+											<a
+												href={`/app/pipeline/${item.organizationId}`}
+												class="inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-emerald-700 hover:text-emerald-800 hover:underline"
+											>
+												<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
+												<span>{item.organizationName ?? 'Buka Organisasi'}</span>
+											</a>
+										{:else}
+											<span class="text-xs font-medium text-emerald-700">Sudah dikonversi</span>
+										{/if}
+									{:else if item.status === 'disqualified'}
+										<span class="text-xs text-slate-400">Nonaktif</span>
 									{:else}
 										<span class="text-xs text-slate-400">Hanya-baca</span>
 									{/if}

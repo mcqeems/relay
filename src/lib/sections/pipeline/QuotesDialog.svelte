@@ -86,7 +86,7 @@
 	maxWidth="xl"
 >
 	{#if deal}
-		<div class="space-y-5">
+		<div class="space-y-5 pb-3">
 			<div
 				class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-brand-surface/70 px-4 py-3"
 			>

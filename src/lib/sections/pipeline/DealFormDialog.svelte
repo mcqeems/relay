@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { CircleNotchIcon, LockIcon, TrashIcon, WarningCircleIcon } from 'phosphor-svelte';
-	import Badge from '#lib/components/ui/Badge.svelte';
+	import {
+		ArrowRightIcon,
+		CircleNotchIcon,
+		LockIcon,
+		TrashIcon,
+		WarningCircleIcon
+	} from 'phosphor-svelte';
+	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Checkbox from '#lib/components/ui/Checkbox.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
@@ -10,12 +16,20 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { formatDateId, formatIdr } from '#lib/format.ts';
 	import type {
+		HandoffStatus,
 		OrganizationRow,
 		PipelineDealRow,
 		PipelineStageRow,
 		PipelineUserRow,
 		ServicePackageRow
 	} from './types.ts';
+
+	const handoffMeta: Record<HandoffStatus, { label: string; tone: BadgeTone }> = {
+		draft: { label: 'Draf Handoff', tone: 'yellow' },
+		submitted: { label: 'Menunggu Review AM', tone: 'blue' },
+		clarification_requested: { label: 'Perlu Klarifikasi', tone: 'red' },
+		approved: { label: 'Handoff Disetujui', tone: 'green' }
+	};
 
 	let {
 		open = $bindable(false),
@@ -27,6 +41,7 @@
 		packages,
 		orgs,
 		users,
+		lockedOrganization = null,
 		onSaved
 	}: {
 		open?: boolean;
@@ -38,6 +53,7 @@
 		packages: ServicePackageRow[];
 		orgs: OrganizationRow[];
 		users: PipelineUserRow[];
+		lockedOrganization?: { id: number; name: string } | null;
 		onSaved?: () => void;
 	} = $props();
 
@@ -111,7 +127,11 @@
 			const defaultStage =
 				creatableStages.find((s) => !s.isClosedLost) ?? creatableStages[0] ?? stages[0];
 			title = '';
-			organizationId = orgs[0] ? String(orgs[0].id) : '';
+			organizationId = lockedOrganization
+				? String(lockedOrganization.id)
+				: orgs[0]
+					? String(orgs[0].id)
+					: '';
 			packageId = packages[0] ? String(packages[0].id) : 'none';
 			stageId = defaultStage ? String(defaultStage.id) : '';
 			ownerId = currentUserId;
@@ -141,17 +161,45 @@
 	maxWidth="lg"
 >
 	{#if isLocked && deal}
+		{@const handoff = deal.handoffStatus ? handoffMeta[deal.handoffStatus] : null}
 		<div
 			role="status"
-			class="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-3 text-sm text-emerald-900"
+			class="mb-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-900"
 		>
-			<LockIcon class="mt-0.5 size-4 shrink-0 text-emerald-700" weight="fill" aria-hidden="true" />
-			<div class="space-y-1">
-				<p class="font-semibold">Terkunci pada {formatDateId(deal.closedWonAt)}</p>
-				<p class="text-emerald-800/90">
-					Judul, nilai rupiah, paket layanan, dan tahap pipeline tidak dapat diubah setelah
-					Closed-Won.
-				</p>
+			<div class="flex items-start gap-2.5">
+				<LockIcon
+					class="mt-0.5 size-4 shrink-0 text-emerald-700"
+					weight="fill"
+					aria-hidden="true"
+				/>
+				<div class="space-y-1">
+					<p class="font-semibold">Terkunci pada {formatDateId(deal.closedWonAt)}</p>
+					<p class="text-xs leading-relaxed text-emerald-800/90">
+						Judul, nilai rupiah, paket layanan, dan tahap pipeline tidak dapat diubah setelah
+						Closed-Won.
+					</p>
+				</div>
+			</div>
+			<div class="flex flex-wrap items-center gap-2 pl-6">
+				{#if handoff}
+					<a
+						href="/app/handoff"
+						class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-white px-2.5 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/60"
+					>
+						<Badge tone={handoff.tone} dot>{handoff.label}</Badge>
+						<span>Buka Handoff Gate</span>
+						<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
+					</a>
+				{/if}
+				{#if deal.clientAccountId}
+					<a
+						href={`/app/accounts/${deal.clientAccountId}`}
+						class="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+					>
+						<span>Detail Akun Klien</span>
+						<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
+					</a>
+				{/if}
 			</div>
 		</div>
 	{:else if !canEdit}
@@ -178,10 +226,9 @@
 		</div>
 	{/if}
 
-	{#if mode === 'create' && orgs.length === 0}
+	{#if mode === 'create' && !lockedOrganization && orgs.length === 0}
 		<div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-			Belum ada organisasi terdaftar. Tambahkan organisasi terlebih dahulu di tab
-			<strong>Organisasi &amp; Kontak</strong>.
+			Belum ada organisasi terdaftar. Tambahkan organisasi terlebih dahulu sebelum membuat deal.
 		</div>
 	{:else}
 		<form
@@ -224,16 +271,26 @@
 
 			<div class="grid gap-4 sm:grid-cols-2">
 				<div class="space-y-1.5">
-					<Label for="deal-org">Organisasi</Label>
-					<Select
-						id="deal-org"
-						name="organizationId"
-						items={orgItems}
-						bind:value={organizationId}
-						placeholder="Pilih organisasi"
-						required
-						disabled={isReadOnly}
-					/>
+					{#if lockedOrganization}
+						<span class="block text-sm font-semibold text-brand-slate">Organisasi</span>
+						<input type="hidden" name="organizationId" value={lockedOrganization.id} />
+						<div
+							class="flex min-h-12 items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-brand-slate"
+						>
+							<span class="truncate">{lockedOrganization.name}</span>
+						</div>
+					{:else}
+						<Label for="deal-org">Organisasi</Label>
+						<Select
+							id="deal-org"
+							name="organizationId"
+							items={orgItems}
+							bind:value={organizationId}
+							placeholder="Pilih organisasi"
+							required
+							disabled={isReadOnly}
+						/>
+					{/if}
 				</div>
 
 				<div class="space-y-1.5">
@@ -439,7 +496,7 @@
 		<Button type="button" variant="outline" size="sm" onclick={() => (open = false)}>
 			{isReadOnly ? 'Tutup' : 'Batal'}
 		</Button>
-		{#if !isReadOnly && !(mode === 'create' && orgs.length === 0)}
+		{#if !isReadOnly && !(mode === 'create' && !lockedOrganization && orgs.length === 0)}
 			<Button type="submit" form="deal-form" variant="blue" size="sm" disabled={submitting}>
 				{#if submitting}
 					<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />

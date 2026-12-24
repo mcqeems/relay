@@ -1,6 +1,7 @@
 export type LeadStatus = 'new' | 'qualified' | 'converted' | 'disqualified';
 export type QuoteStatus = 'draft' | 'sent' | 'accepted';
 export type HandoffStatus = 'draft' | 'submitted' | 'clarification_requested' | 'approved';
+export type OrganizationPipelineStatus = 'active' | 'won' | 'lost' | 'empty';
 
 export interface PipelineStageRow {
 	id: number;
@@ -98,6 +99,48 @@ export interface PipelineDealRow {
 	handoffStatus: HandoffStatus | null;
 	quoteCount: number;
 	quotes: QuoteRow[];
+}
+
+export interface OrganizationSummaryRow extends OrganizationRow {
+	openDealCount: number;
+	openValueIdr: number;
+	wonDealCount: number;
+	wonValueIdr: number;
+	lostDealCount: number;
+	totalDealCount: number;
+	pipelineStatus: OrganizationPipelineStatus;
+	highestOpenStageName: string | null;
+	highestOpenStageRequiresQuote: boolean;
+	needsQuoteCount: number;
+	pendingHandoffCount: number;
+	primaryAccountId: number | null;
+	contactCount: number;
+	decisionMakerName: string | null;
+	nearestCloseDate: string | null;
+	lastActivityAt: Date | string;
+	ownerNames: string[];
+}
+
+export interface PipelineOverviewStats {
+	openPipelineIdr: number;
+	openDealCount: number;
+	wonTotalIdr: number;
+	wonDealCount: number;
+	activeOrgCount: number;
+	totalOrgCount: number;
+	activeLeadCount: number;
+}
+
+export interface OrgPipelineStats {
+	openValueIdr: number;
+	openCount: number;
+	wonValueIdr: number;
+	wonCount: number;
+	lostCount: number;
+	totalCount: number;
+	winRatePct: number | null;
+	contactCount: number;
+	primaryAccountId: number | null;
 }
 
 export interface PipelineActionData {

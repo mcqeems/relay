@@ -123,6 +123,7 @@
 
 		<TabsContent value="contracts" class="focus:outline-none">
 			<AccountContractsSection
+				organizationId={data.organization.id}
 				organizationName={data.organization.name}
 				contracts={data.contracts}
 				renewalWindowDays={data.slaPolicy.renewalWindowDays}

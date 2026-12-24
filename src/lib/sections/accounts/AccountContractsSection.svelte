@@ -27,18 +27,24 @@
 	} from './types.ts';
 
 	let {
+		organizationId,
 		organizationName,
 		contracts,
 		renewalWindowDays,
 		canEdit,
 		form
 	}: {
+		organizationId?: number;
 		organizationName: string;
 		contracts: ContractRow[];
 		renewalWindowDays: number;
 		canEdit: boolean;
 		form: ActionFeedback;
 	} = $props();
+
+	const pipelineHref = $derived(
+		organizationId ? `/app/pipeline/${organizationId}` : '/app/pipeline'
+	);
 
 	let contractDialogOpen = $state(false);
 	let contractTitle = $state('');
@@ -128,7 +134,7 @@
 
 			{#if contractsFeedback.expansionDealId}
 				<a
-					href="/app/pipeline"
+					href={pipelineHref}
 					class="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
 				>
 					<span>Lihat di Pipeline</span>
@@ -246,7 +252,7 @@
 									</span>
 									{#if c.status === 'renewal_created' || c.renewalDealId}
 										<a
-											href="/app/pipeline"
+											href={pipelineHref}
 											class="inline-flex items-center gap-1 text-xs font-semibold text-brand-indigo hover:underline"
 										>
 											<span>Buka Deal Renewal di Pipeline</span>
