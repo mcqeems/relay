@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { CheckCircleIcon, WarningCircleIcon } from 'phosphor-svelte';
-	import Badge from '#lib/components/ui/Badge.svelte';
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
 	import PackagesSettingsSection, {
 		type ServicePackageRow
@@ -23,13 +21,7 @@
 		users: UserSettingsRow[];
 	};
 
-	export type SettingsActionData = {
-		action?: string;
-		ok?: boolean;
-		message?: string;
-	} | null;
-
-	let { data, form }: { data: SettingsData; form?: SettingsActionData } = $props();
+	let { data }: { data: SettingsData } = $props();
 
 	let activeTab = $state('stages');
 
@@ -47,41 +39,12 @@
 			<h1 class="text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
 				Pengaturan Sistem
 			</h1>
-			<Badge tone="indigo" dot>Admin Ops</Badge>
 		</div>
 		<p class="max-w-2xl text-sm leading-relaxed text-slate-600">
 			Konfigurasi tahapan pipeline, paket layanan & template tugas onboarding, kebijakan SLA, serta
 			peran pengguna internal RELAY.
 		</p>
 	</div>
-
-	{#if form?.message}
-		{#if form.ok}
-			<div
-				role="status"
-				class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-			>
-				<CheckCircleIcon
-					class="mt-0.5 size-5 shrink-0 text-emerald-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-				<p class="font-medium">{form.message}</p>
-			</div>
-		{:else}
-			<div
-				role="alert"
-				class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-			>
-				<WarningCircleIcon
-					class="mt-0.5 size-5 shrink-0 text-rose-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-				<p class="font-medium">{form.message}</p>
-			</div>
-		{/if}
-	{/if}
 
 	<Tabs items={tabs} bind:value={activeTab} class="space-y-5">
 		<TabsContent value="stages" class="focus:outline-none">

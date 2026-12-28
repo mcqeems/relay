@@ -6,8 +6,7 @@
 		FileTextIcon,
 		LockIcon,
 		PlusIcon,
-		TrashIcon,
-		WarningCircleIcon
+		TrashIcon
 	} from 'phosphor-svelte';
 	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -18,6 +17,7 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, formatIdr } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 	import type { PipelineDealRow, PipelineStageRow, QuoteStatus } from './types.ts';
 
 	const quoteStatusMeta: Record<QuoteStatus, { label: string; tone: BadgeTone }> = {
@@ -55,7 +55,6 @@
 	let adding = $state(false);
 	let busyQuoteId = $state<number | null>(null);
 	let movingToPending = $state(false);
-	let localError = $state<string | null>(null);
 
 	const isReadOnly = $derived(!canEdit || Boolean(deal?.isLocked));
 	const isLastQuoteBlocked = $derived(
@@ -71,7 +70,6 @@
 
 	$effect(() => {
 		if (!open || !deal) return;
-		localError = null;
 		quoteTitle = `Proposal — ${deal.title}`.slice(0, 200);
 		amountIdr = String(deal.valueIdr);
 		termsSummary = '';
@@ -131,16 +129,17 @@
 							action="?/moveDeal"
 							use:enhance={() => {
 								movingToPending = true;
-								localError = null;
 								return async ({ result, update }) => {
 									await update({ reset: false });
 									movingToPending = false;
+									toastActionResult(result, {
+										errorFallback: 'Gagal memindahkan deal.',
+										action: (d) =>
+											d.locked ? { label: 'Buka Handoff Gate', href: '/app/handoff' } : null
+									});
 									if (result.type === 'success') {
 										onClearPendingTarget?.();
 										open = false;
-									} else if (result.type === 'failure') {
-										const data = result.data as { message?: string } | undefined;
-										localError = data?.message ?? 'Gagal memindahkan deal.';
 									}
 								};
 							}}
@@ -157,16 +156,6 @@
 							</Button>
 						</form>
 					{/if}
-				</div>
-			{/if}
-
-			{#if localError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-				>
-					<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-					<span>{localError}</span>
 				</div>
 			{/if}
 
@@ -213,14 +202,12 @@
 												class="flex items-center gap-1.5"
 												use:enhance={() => {
 													busyQuoteId = quote.id;
-													localError = null;
 													return async ({ result, update }) => {
 														await update({ reset: false });
 														busyQuoteId = null;
-														if (result.type === 'failure') {
-															const data = result.data as { message?: string } | undefined;
-															localError = data?.message ?? 'Gagal memperbarui status penawaran.';
-														}
+														toastActionResult(result, {
+															errorFallback: 'Gagal memperbarui status penawaran.'
+														});
 													};
 												}}
 											>
@@ -249,14 +236,12 @@
 												action="?/deleteQuote"
 												use:enhance={() => {
 													busyQuoteId = quote.id;
-													localError = null;
 													return async ({ result, update }) => {
 														await update({ reset: false });
 														busyQuoteId = null;
-														if (result.type === 'failure') {
-															const data = result.data as { message?: string } | undefined;
-															localError = data?.message ?? 'Gagal menghapus penawaran.';
-														}
+														toastActionResult(result, {
+															errorFallback: 'Gagal menghapus penawaran.'
+														});
 													};
 												}}
 											>
@@ -296,17 +281,14 @@
 						class="space-y-3"
 						use:enhance={() => {
 							adding = true;
-							localError = null;
 							return async ({ result, update }) => {
 								await update({ reset: false });
 								adding = false;
+								toastActionResult(result, { errorFallback: 'Gagal menambahkan penawaran.' });
 								if (result.type === 'success') {
 									quoteTitle = '';
 									termsSummary = '';
 									status = 'draft';
-								} else if (result.type === 'failure') {
-									const data = result.data as { message?: string } | undefined;
-									localError = data?.message ?? 'Gagal menambahkan penawaran.';
 								}
 							};
 						}}

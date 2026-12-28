@@ -10,13 +10,6 @@ import dealPipelineIcon from '#lib/assets/svg/icons/light/deal-pipeline.svg';
 import expansionEngineIcon from '#lib/assets/svg/icons/light/expansion-engine.svg';
 import handoffGateIcon from '#lib/assets/svg/icons/light/handoff-gate.svg';
 
-export const navLinks = [
-	{ label: 'Alur Handoff', href: '#handoff' },
-	{ label: 'Domain', href: '#domain' },
-	{ label: 'Portal', href: '#visibilitas' },
-	{ label: 'Untuk Tim', href: '#sektor' }
-] as const;
-
 export const handoffStages = [
 	{
 		image: stageCube1,

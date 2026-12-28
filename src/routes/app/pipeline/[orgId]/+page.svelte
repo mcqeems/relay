@@ -1,8 +1,8 @@
 <script lang="ts">
 	import OrgPipelineSection from '#lib/sections/pipeline/OrgPipelineSection.svelte';
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 </script>
 
 <svelte:head>
@@ -19,5 +19,4 @@
 	users={data.users}
 	contacts={data.contacts}
 	deals={data.deals}
-	{form}
 />

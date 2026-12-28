@@ -2,7 +2,6 @@
 	import closeIcon from '#lib/assets/svg/etc/icon-close.svg';
 	import menuIcon from '#lib/assets/svg/etc/icon-menu.svg';
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
-	import { navLinks } from '#lib/data/landing.ts';
 
 	let menuOpen = $state(false);
 </script>
@@ -16,32 +15,15 @@
 		</a>
 
 		<nav aria-label="Utama" class="hidden md:block">
-			<ul class="flex items-center gap-7 text-sm font-medium text-slate-600">
-				{#each navLinks as item (item.href)}
-					<li>
-						<a
-							href={item.href}
-							class="rounded-md px-1 py-1.5 transition-colors hover:text-brand-slate"
-						>
-							{item.label}
-						</a>
-					</li>
-				{/each}
-			</ul>
+			<ul class="flex items-center gap-7 text-sm font-medium text-slate-600"></ul>
 		</nav>
 
 		<div class="hidden items-center gap-4 md:flex">
 			<a
 				href="/login"
-				class="rounded-md px-2.5 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:text-brand-slate"
+				class="rounded-full bg-relay-blue px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:text-gray-200"
 			>
 				Masuk
-			</a>
-			<a
-				href="#cta"
-				class="rounded-full bg-relay px-5 py-2 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
-			>
-				Coba Demo
 			</a>
 		</div>
 
@@ -70,19 +52,6 @@
 			aria-label="Menu seluler"
 			class="border-t border-slate-200/80 bg-white px-4 py-4 md:hidden"
 		>
-			<ul class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-				{#each navLinks as item (item.href)}
-					<li>
-						<a
-							href={item.href}
-							class="flex min-h-11 items-center rounded-lg px-3 hover:bg-slate-100 hover:text-brand-slate"
-							onclick={() => (menuOpen = false)}
-						>
-							{item.label}
-						</a>
-					</li>
-				{/each}
-			</ul>
 			<div class="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3">
 				<a
 					href="/login"
@@ -90,13 +59,6 @@
 					onclick={() => (menuOpen = false)}
 				>
 					Masuk
-				</a>
-				<a
-					href="#cta"
-					class="flex min-h-11 flex-1 items-center justify-center rounded-full bg-relay px-4 text-sm font-semibold text-white"
-					onclick={() => (menuOpen = false)}
-				>
-					Coba Demo
 				</a>
 			</div>
 		</nav>

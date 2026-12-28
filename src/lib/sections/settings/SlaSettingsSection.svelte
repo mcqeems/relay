@@ -7,6 +7,7 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import { formatDateId } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	export type SlaPolicyRow = {
 		id: number;
@@ -75,8 +76,9 @@
 		class="mt-6 space-y-6"
 		use:enhance={() => {
 			submitting = true;
-			return async ({ update }) => {
+			return async ({ result, update }) => {
 				submitting = false;
+				toastActionResult(result, { errorFallback: 'Gagal menyimpan kebijakan SLA.' });
 				await update({ reset: false });
 			};
 		}}

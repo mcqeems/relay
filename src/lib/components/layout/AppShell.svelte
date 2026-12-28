@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Component, Snippet } from 'svelte';
+	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { Dialog as BitsDialog } from 'bits-ui';
 	import { CaretDownIcon, HouseIcon, ListIcon, SignOutIcon, XIcon } from 'phosphor-svelte';
@@ -14,6 +15,7 @@
 		menuSeparatorClass
 	} from '#lib/components/ui/DropdownMenu.svelte';
 	import { roleLabels, type RelayRole } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	export type AppNavItem = {
 		label: string;
@@ -208,7 +210,19 @@
 							</a>
 						{/snippet}
 					</DropdownMenuItem>
-					<form method="post" action="/app?/signOut">
+					<form
+						method="post"
+						action="/app?/signOut"
+						use:enhance={() => {
+							return async ({ result, update }) => {
+								toastActionResult(result, {
+									redirectMessage: 'Berhasil keluar dari akun.',
+									errorFallback: 'Gagal keluar dari akun.'
+								});
+								await update();
+							};
+						}}
+					>
 						<DropdownMenuItem closeOnSelect={false}>
 							{#snippet child({ props })}
 								<button type="submit" {...props} class={menuItemDangerClass}>

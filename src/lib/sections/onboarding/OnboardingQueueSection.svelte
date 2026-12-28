@@ -8,9 +8,9 @@
 		MagnifyingGlassIcon,
 		PauseCircleIcon,
 		PackageIcon,
-		WarningCircleIcon,
 		WarningIcon
 	} from 'phosphor-svelte';
+	import { notify } from '#lib/toast.ts';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -100,6 +100,30 @@
 			automations.renewalsCreated > 0
 	);
 
+	let lastAutomationKey = '';
+
+	$effect(() => {
+		if (!hasAutomationUpdate) return;
+		const key = `${automations.blockersOpened}:${automations.blockersResolved}:${automations.healthUpdated}:${automations.renewalsCreated}`;
+		if (key === lastAutomationKey) return;
+		lastAutomationKey = key;
+
+		const parts: string[] = [];
+		if (automations.blockersOpened > 0) {
+			parts.push(`${automations.blockersOpened} blocker baru dibuka`);
+		}
+		if (automations.blockersResolved > 0) {
+			parts.push(`${automations.blockersResolved} blocker diselesaikan`);
+		}
+		if (automations.healthUpdated > 0) {
+			parts.push(`${automations.healthUpdated} status kesehatan diperbarui`);
+		}
+		if (automations.renewalsCreated > 0) {
+			parts.push(`${automations.renewalsCreated} deal perpanjangan H-60 dibuat`);
+		}
+		notify.info('Evaluasi otomatisasi selesai.', { description: parts.join(' · ') });
+	});
+
 	function filterByTab(list: QueueAccount[], tab: string): QueueAccount[] {
 		const q = searchQuery.trim().toLowerCase();
 		return list.filter((acc) => {
@@ -130,9 +154,6 @@
 <div class="space-y-6">
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 		<div>
-			<p class="text-xs font-bold tracking-[0.12em] text-brand-blue uppercase">
-				Domain 3 &amp; 4 · Onboarding &amp; Akun
-			</p>
 			<h1 class="mt-1 text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
 				Antrian Onboarding &amp; Akun Klien
 			</h1>
@@ -157,34 +178,8 @@
 		</div>
 	{/if}
 
-	{#if hasAutomationUpdate}
-		<div
-			role="status"
-			class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-teal-200 bg-teal-50/80 px-4 py-3 text-sm text-teal-900"
-		>
-			<span class="font-bold">Evaluasi otomatisasi selesai:</span>
-			{#if automations.blockersOpened > 0}
-				<span>{automations.blockersOpened} blocker baru dibuka</span>
-			{/if}
-			{#if automations.blockersResolved > 0}
-				<span>{automations.blockersResolved} blocker diselesaikan</span>
-			{/if}
-			{#if automations.healthUpdated > 0}
-				<span>{automations.healthUpdated} status kesehatan diperbarui</span>
-			{/if}
-			{#if automations.renewalsCreated > 0}
-				<span>{automations.renewalsCreated} deal perpanjangan H-60 dibuat</span>
-			{/if}
-		</div>
-	{/if}
-
 	<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-		<KpiCard
-			label="Total Akun"
-			value={counts.all}
-			hint="Semua akun klien aktif & onboarding"
-			accent
-		/>
+		<KpiCard label="Total Akun" value={counts.all} hint="Semua akun klien aktif & onboarding" />
 		<KpiCard
 			label="Terhambat Klien"
 			value={counts.blocked_by_client}
@@ -249,133 +244,63 @@
 							{@const sla = formatSlaRemaining(acc.slaTargetDays, acc.slaElapsedMs, acc.slaPaused)}
 							{@const pct =
 								acc.tasksTotal > 0 ? Math.round((acc.tasksApproved / acc.tasksTotal) * 100) : 0}
-							<Card
-								class={[
-									'p-5 transition-all hover:bg-slate-100',
-									acc.healthStatus === 'red' && 'border-l-4 border-l-rose-500',
-									acc.healthStatus === 'yellow' && 'border-l-4 border-l-amber-400',
-									acc.healthStatus === 'green' && 'border-l-4 border-l-emerald-500'
-								]
-									.filter(Boolean)
-									.join(' ')}
-							>
-								<div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-									<div class="min-w-0 flex-1 space-y-3">
-										<div class="flex flex-wrap items-center gap-2">
-											<a
-												href="/app/accounts/{acc.id}"
-												class="text-lg font-extrabold tracking-tight text-brand-slate transition-colors hover:text-brand-blue"
-											>
-												{acc.organizationName}
-											</a>
-											<Badge tone={accountStatusTones[acc.status]} dot>
-												{accountStatusLabels[acc.status]}
-											</Badge>
-											<Badge tone={healthStatusTones[acc.healthStatus]} dot>
-												{healthStatusLabels[acc.healthStatus]}
-											</Badge>
-											{#if acc.activeBlockerCount > 0}
-												<Badge tone="red">
-													<WarningIcon class="size-3.5" weight="fill" aria-hidden="true" />
-													{acc.activeBlockerCount} blocker aktif
+							<Card class={['p-5 transition-all hover:bg-slate-100'].filter(Boolean).join(' ')}>
+								<a href="/app/accounts/{acc.id}">
+									<div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+										<div class="min-w-0 flex-1 space-y-3">
+											<div class="flex flex-wrap items-center gap-2">
+												<p class="text-lg font-extrabold tracking-tight text-brand-slate">
+													{acc.organizationName}
+												</p>
+												<Badge tone={accountStatusTones[acc.status]} dot>
+													{accountStatusLabels[acc.status]}
 												</Badge>
-											{/if}
-											{#if acc.tasksSubmitted > 0}
-												<Badge tone="cyan">{acc.tasksSubmitted} menunggu tinjauan AM</Badge>
-											{/if}
-										</div>
 
-										<div
-											class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600"
-										>
-											<span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
-												<PackageIcon class="size-4 text-slate-400" aria-hidden="true" />
-												{acc.packageName}
-											</span>
-											<span class="inline-flex items-center gap-2">
-												{#if acc.accountManagerName}
-													<Avatar
-														name={acc.accountManagerName}
-														size="sm"
-														class="size-6 text-[10px]"
-													/>
-													<span>
-														AM: <strong class="text-brand-slate">{acc.accountManagerName}</strong>
-													</span>
-												{:else}
-													<span class="text-slate-400">AM belum ditugaskan</span>
+												{#if acc.activeBlockerCount > 0}
+													<Badge tone="red">
+														<WarningIcon class="size-3.5" weight="fill" aria-hidden="true" />
+														{acc.activeBlockerCount} blocker aktif
+													</Badge>
 												{/if}
-											</span>
-											{#if acc.nearestContractEnd}
-												<span class="inline-flex items-center gap-1.5">
-													<CalendarBlankIcon class="size-4 text-slate-400" aria-hidden="true" />
-													Kontrak s.d. {formatDateId(acc.nearestContractEnd)}
+												{#if acc.tasksSubmitted > 0}
+													<Badge tone="cyan">{acc.tasksSubmitted} menunggu tinjauan AM</Badge>
+												{/if}
+											</div>
+
+											<div
+												class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600"
+											>
+												<span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+													<PackageIcon class="size-4 text-slate-400" aria-hidden="true" />
+													{acc.packageName}
 												</span>
-											{/if}
-										</div>
 
-										<p
-											class={[
-												'flex items-start gap-2 rounded-lg px-3 py-2 text-xs leading-relaxed',
-												acc.healthStatus === 'red'
-													? 'bg-rose-50 text-rose-800'
-													: acc.healthStatus === 'yellow'
-														? 'bg-amber-50 text-amber-900'
-														: 'bg-slate-50 text-slate-600'
-											].join(' ')}
-										>
-											{#if acc.healthStatus === 'red'}
-												<WarningCircleIcon
-													class="mt-0.5 size-3.5 shrink-0 text-rose-600"
-													weight="fill"
-													aria-hidden="true"
-												/>
-											{:else if acc.healthStatus === 'yellow'}
-												<WarningIcon
-													class="mt-0.5 size-3.5 shrink-0 text-amber-600"
-													weight="fill"
-													aria-hidden="true"
-												/>
-											{:else}
-												<CheckCircleIcon
-													class="mt-0.5 size-3.5 shrink-0 text-emerald-600"
-													weight="fill"
-													aria-hidden="true"
-												/>
-											{/if}
-											<span>{acc.healthReason}</span>
-										</p>
-									</div>
-
-									<div
-										class="flex flex-col gap-3 border-t border-slate-100 pt-4 lg:w-72 lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5"
-									>
-										<div>
-											<div class="mb-1.5 flex items-center justify-between text-xs font-semibold">
-												<span class="text-slate-600">Progres Tugas</span>
-												<span class="text-brand-slate tabular-nums">
-													{acc.tasksApproved}/{acc.tasksTotal} disetujui ({pct}%)
+												{#if acc.nearestContractEnd}
+													<span class="inline-flex items-center gap-1.5">
+														<CalendarBlankIcon class="size-4 text-slate-400" aria-hidden="true" />
+														Kontrak s.d. {formatDateId(acc.nearestContractEnd)}
+													</span>
+												{/if}
+												<span class="inline-flex items-center gap-2">
+													{#if acc.accountManagerName}
+														<span>
+															Account Manager:
+															{acc.accountManagerName}
+														</span>
+													{:else}
+														<span class="text-slate-400">AM belum ditugaskan</span>
+													{/if}
 												</span>
 											</div>
-											<Progress
-												value={acc.tasksApproved}
-												max={Math.max(1, acc.tasksTotal)}
-												tone={progressToneFor(acc)}
-												aria-label="Progres tugas {acc.organizationName}"
-											/>
-										</div>
 
-										<div class="flex flex-wrap items-center justify-between gap-2">
-											<span
+											<p
 												class={[
-													'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums',
-													sla.paused
-														? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 ring-inset'
-														: sla.overdue
-															? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200 ring-inset'
-															: acc.status === 'active'
-																? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 ring-inset'
-																: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200 ring-inset'
+													'flex items-start gap-2 rounded-lg px-3 py-2 text-xs leading-relaxed',
+													acc.healthStatus === 'red'
+														? ' text-rose-800'
+														: acc.healthStatus === 'yellow'
+															? ' text-amber-900'
+															: ' text-slate-600'
 												].join(' ')}
 											>
 												{#if sla.paused}
@@ -398,18 +323,29 @@
 												{:else}
 													{sla.label}
 												{/if}
-											</span>
+											</p>
+										</div>
 
-											<a
-												href="/app/accounts/{acc.id}"
-												class="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-slate px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-											>
-												<span>Buka Akun</span>
-												<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
-											</a>
+										<div
+											class="flex flex-col gap-3 border-t border-slate-100 pt-4 lg:w-72 lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5"
+										>
+											<div>
+												<div class="mb-1.5 flex items-center justify-between text-xs font-semibold">
+													<span class="text-slate-600">Progres Tugas</span>
+													<span class="text-brand-slate tabular-nums">
+														{acc.tasksApproved}/{acc.tasksTotal} disetujui ({pct}%)
+													</span>
+												</div>
+												<Progress
+													value={acc.tasksApproved}
+													max={Math.max(1, acc.tasksTotal)}
+													tone={progressToneFor(acc)}
+													aria-label="Progres tugas {acc.organizationName}"
+												/>
+											</div>
 										</div>
 									</div>
-								</div>
+								</a>
 							</Card>
 						{/each}
 					</div>

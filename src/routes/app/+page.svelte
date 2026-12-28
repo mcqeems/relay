@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 	import DashboardSection from '#lib/sections/dashboard/DashboardSection.svelte';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 </script>
 
 <svelte:head>
 	<title>Ringkasan — RELAY</title>
 </svelte:head>
 
-<DashboardSection {data} {form} />
+<DashboardSection {data} />

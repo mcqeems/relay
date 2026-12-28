@@ -2,9 +2,9 @@
 	import { enhance } from '$app/forms';
 	import {
 		ChatCircleDotsIcon,
-		CheckCircleIcon,
 		EnvelopeSimpleIcon,
 		HeartbeatIcon,
+		InfoIcon,
 		PhoneIcon,
 		PlusIcon,
 		TrashIcon,
@@ -16,12 +16,14 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
+	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 	import {
 		channelLabels,
 		healthStatusLabels,
@@ -29,7 +31,6 @@
 		sentimentLabels,
 		sentimentTones,
 		type AccountRowData,
-		type ActionFeedback,
 		type SlaPolicySummary,
 		type TouchpointChannel,
 		type TouchpointRow
@@ -39,14 +40,12 @@
 		account,
 		touchpoints,
 		slaPolicy,
-		canEdit,
-		form
+		canEdit
 	}: {
 		account: AccountRowData;
 		touchpoints: TouchpointRow[];
 		slaPolicy: SlaPolicySummary;
 		canEdit: boolean;
-		form: ActionFeedback;
 	} = $props();
 
 	let channel = $state('call');
@@ -55,8 +54,7 @@
 	let occurredAt = $state('');
 	let submitting = $state(false);
 	let deletingId = $state<number | null>(null);
-
-	const healthFeedback = $derived(form?.scope === 'health' ? form : null);
+	let rulesDialogOpen = $state(false);
 
 	const channelItems: SelectItem[] = [
 		{ value: 'call', label: 'Telepon' },
@@ -92,33 +90,6 @@
 </script>
 
 <div class="space-y-5">
-	{#if healthFeedback?.message}
-		<div
-			role={healthFeedback.ok ? 'status' : 'alert'}
-			class={[
-				'flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm',
-				healthFeedback.ok
-					? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-					: 'border-rose-200 bg-rose-50 text-rose-800'
-			].join(' ')}
-		>
-			{#if healthFeedback.ok}
-				<CheckCircleIcon
-					class="mt-0.5 size-4 shrink-0 text-emerald-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{:else}
-				<WarningCircleIcon
-					class="mt-0.5 size-4 shrink-0 text-rose-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{/if}
-			<span>{healthFeedback.message}</span>
-		</div>
-	{/if}
-
 	<!-- Health Radar Banner -->
 	<div
 		class={[
@@ -130,7 +101,7 @@
 					: 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
 		].join(' ')}
 	>
-		<div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+		<div class="flex items-start justify-between gap-4">
 			<div class="flex items-start gap-3">
 				<span
 					class={[
@@ -164,23 +135,15 @@
 				</div>
 			</div>
 
-			<div
-				class="rounded-xl bg-white/75 p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-black/5 md:max-w-sm"
+			<button
+				type="button"
+				onclick={() => (rulesDialogOpen = true)}
+				aria-label="Aturan Penilaian Otomatis"
+				title="Aturan Penilaian Otomatis"
+				class="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/80 text-slate-600 ring-1 ring-black/10 transition-colors hover:bg-white hover:text-brand-slate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
-				<p class="font-bold text-brand-slate">Aturan Penilaian Otomatis</p>
-				<ul class="mt-1 list-disc space-y-0.5 pl-4">
-					<li>
-						<strong>Merah:</strong> blocker aktif &gt; 3 hari, sentimen negatif 30 hari terakhir,
-						atau kontrak H-{slaPolicy.renewalWindowDays} tanpa interaksi &ge; {slaPolicy.inactivityHealthDays}
-						hari.
-					</li>
-					<li>
-						<strong>Kuning:</strong> blocker aktif, tugas melewati tenggat, atau tidak ada interaksi
-						&ge; {slaPolicy.inactivityHealthDays} hari.
-					</li>
-					<li><strong>Hijau:</strong> seluruh indikator berjalan normal.</li>
-				</ul>
-			</div>
+				<InfoIcon class="size-5" weight="bold" aria-hidden="true" />
+			</button>
 		</div>
 	</div>
 
@@ -206,6 +169,7 @@
 						return async ({ result, update }) => {
 							await update({ reset: result.type === 'success' });
 							submitting = false;
+							toastActionResult(result, { errorFallback: 'Gagal mencatat touchpoint.' });
 							if (result.type === 'success') {
 								channel = 'call';
 								sentiment = 'positive';
@@ -317,9 +281,12 @@
 												action="?/deleteTouchpoint"
 												use:enhance={() => {
 													deletingId = tp.id;
-													return async ({ update }) => {
+													return async ({ result, update }) => {
 														await update();
 														deletingId = null;
+														toastActionResult(result, {
+															errorFallback: 'Gagal menghapus touchpoint.'
+														});
 													};
 												}}
 											>
@@ -357,3 +324,40 @@
 		</Card>
 	</div>
 </div>
+
+<Dialog
+	bind:open={rulesDialogOpen}
+	title="Aturan Penilaian Otomatis"
+	description="Kriteria evaluasi otomatis untuk menentukan status Radar Kesehatan Akun."
+	maxWidth="md"
+>
+	<ul class="space-y-3 text-sm leading-relaxed text-slate-700">
+		<li class="flex items-start gap-2.5">
+			<span class="mt-2 size-2 shrink-0 rounded-full bg-rose-500" aria-hidden="true"></span>
+			<span>
+				<strong class="text-brand-slate">Merah:</strong> blocker aktif &gt; 3 hari, sentimen negatif
+				30 hari terakhir, atau kontrak H-{slaPolicy.renewalWindowDays} tanpa interaksi &ge;
+				{slaPolicy.inactivityHealthDays} hari.
+			</span>
+		</li>
+		<li class="flex items-start gap-2.5">
+			<span class="mt-2 size-2 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
+			<span>
+				<strong class="text-brand-slate">Kuning:</strong> blocker aktif, tugas melewati tenggat,
+				atau tidak ada interaksi &ge; {slaPolicy.inactivityHealthDays} hari.
+			</span>
+		</li>
+		<li class="flex items-start gap-2.5">
+			<span class="mt-2 size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
+			<span>
+				<strong class="text-brand-slate">Hijau:</strong> seluruh indikator berjalan normal.
+			</span>
+		</li>
+	</ul>
+
+	{#snippet footer()}
+		<Button type="button" variant="outline" size="sm" onclick={() => (rulesDialogOpen = false)}>
+			Tutup
+		</Button>
+	{/snippet}
+</Dialog>

@@ -3,12 +3,10 @@
 	import {
 		ArrowRightIcon,
 		CalendarBlankIcon,
-		CheckCircleIcon,
 		FileTextIcon,
 		PlusIcon,
 		RocketLaunchIcon,
-		TrendUpIcon,
-		WarningCircleIcon
+		TrendUpIcon
 	} from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -19,27 +17,21 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { formatDateId, formatIdr } from '#lib/format.ts';
-	import {
-		contractStatusLabels,
-		contractStatusTones,
-		type ActionFeedback,
-		type ContractRow
-	} from './types.ts';
+	import { toastActionResult } from '#lib/toast.ts';
+	import { contractStatusLabels, contractStatusTones, type ContractRow } from './types.ts';
 
 	let {
 		organizationId,
 		organizationName,
 		contracts,
 		renewalWindowDays,
-		canEdit,
-		form
+		canEdit
 	}: {
 		organizationId?: number;
 		organizationName: string;
 		contracts: ContractRow[];
 		renewalWindowDays: number;
 		canEdit: boolean;
-		form: ActionFeedback;
 	} = $props();
 
 	const pipelineHref = $derived(
@@ -62,8 +54,6 @@
 
 	let updatingContractId = $state<number | null>(null);
 	let draftContractStatuses = $state<Record<number, string>>({});
-
-	const contractsFeedback = $derived(form?.scope === 'contracts' ? form : null);
 
 	const newContractStatusItems: SelectItem[] = [
 		{ value: 'active', label: 'Aktif' },
@@ -105,45 +95,6 @@
 </script>
 
 <div class="space-y-5">
-	{#if contractsFeedback?.message}
-		<div
-			role={contractsFeedback.ok ? 'status' : 'alert'}
-			class={[
-				'flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm',
-				contractsFeedback.ok
-					? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-					: 'border-rose-200 bg-rose-50 text-rose-800'
-			].join(' ')}
-		>
-			<div class="flex items-start gap-2.5">
-				{#if contractsFeedback.ok}
-					<CheckCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-emerald-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-				{:else}
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-				{/if}
-				<span class="font-medium">{contractsFeedback.message}</span>
-			</div>
-
-			{#if contractsFeedback.expansionDealId}
-				<a
-					href={pipelineHref}
-					class="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
-				>
-					<span>Lihat di Pipeline</span>
-					<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
-				</a>
-			{/if}
-		</div>
-	{/if}
-
 	<!-- Closed-Loop Expansion CTA Card -->
 	<Card
 		class="overflow-hidden border-blue-200/80 bg-linear-to-r from-brand-slate via-slate-900 to-brand-ink p-5 text-white"
@@ -170,9 +121,14 @@
 						action="?/createExpansion"
 						use:enhance={() => {
 							quickExpansionBusy = true;
-							return async ({ update }) => {
+							return async ({ result, update }) => {
 								await update();
 								quickExpansionBusy = false;
+								toastActionResult(result, {
+									errorFallback: 'Gagal membuat deal ekspansi.',
+									action: (d) =>
+										d.expansionDealId ? { label: 'Lihat di Pipeline', href: pipelineHref } : null
+								});
 							};
 						}}
 					>
@@ -272,6 +228,9 @@
 										return async ({ result, update }) => {
 											await update({ reset: false });
 											updatingContractId = null;
+											toastActionResult(result, {
+												errorFallback: 'Gagal memperbarui status kontrak.'
+											});
 											if (result.type === 'success') {
 												delete draftContractStatuses[c.id];
 											}
@@ -327,6 +286,7 @@
 			return async ({ result, update }) => {
 				await update({ reset: result.type === 'success' });
 				contractSubmitting = false;
+				toastActionResult(result, { errorFallback: 'Gagal menambahkan kontrak.' });
 				if (result.type === 'success') {
 					resetContractForm();
 					contractDialogOpen = false;
@@ -422,6 +382,11 @@
 			return async ({ result, update }) => {
 				await update({ reset: result.type === 'success' });
 				customExpansionBusy = false;
+				toastActionResult(result, {
+					errorFallback: 'Gagal membuat deal ekspansi.',
+					action: (d) =>
+						d.expansionDealId ? { label: 'Lihat di Pipeline', href: pipelineHref } : null
+				});
 				if (result.type === 'success') {
 					expansionDialogOpen = false;
 				}

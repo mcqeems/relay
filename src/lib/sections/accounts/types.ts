@@ -8,14 +8,6 @@ export type TouchpointSentiment = 'positive' | 'neutral' | 'negative';
 export type ContractStatus = 'active' | 'renewal_created' | 'renewed' | 'expired';
 export type StakeholderRole = 'decision_maker' | 'daily_operator' | 'billing' | 'technical';
 
-export type ActionFeedback = {
-	ok?: boolean;
-	scope?: string;
-	message?: string;
-	warning?: string;
-	expansionDealId?: number;
-} | null;
-
 export type AccountRowData = {
 	id: number;
 	organizationId: number;

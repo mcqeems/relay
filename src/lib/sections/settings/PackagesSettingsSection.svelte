@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import {
+		CaretDownIcon,
 		ListChecksIcon,
 		PencilSimpleIcon,
 		PlusIcon,
-		TrashIcon,
-		WarningCircleIcon
+		TrashIcon
 	} from 'phosphor-svelte';
 	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -16,6 +16,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	export type TaskTemplateRow = {
 		id: number;
@@ -68,7 +69,6 @@
 		'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-relay-blue px-4 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-90 active:scale-[0.99]';
 
 	let submitting = $state(false);
-	let formError = $state<string | null>(null);
 
 	let createPkgOpen = $state(false);
 	let pkgName = $state('');
@@ -107,7 +107,6 @@
 		pkgName = '';
 		pkgDescription = '';
 		pkgSlaDays = '14';
-		formError = null;
 	}
 
 	function openEditPkg(pkg: ServicePackageRow) {
@@ -115,13 +114,11 @@
 		editPkgName = pkg.name;
 		editPkgDescription = pkg.description;
 		editPkgSlaDays = String(pkg.defaultSlaDays);
-		formError = null;
 		editPkgOpen = true;
 	}
 
 	function openDeletePkg(pkg: ServicePackageRow) {
 		deletingPkg = pkg;
-		formError = null;
 		deletePkgOpen = true;
 	}
 
@@ -134,7 +131,6 @@
 		const nextPos =
 			pkg.templates.length > 0 ? Math.max(...pkg.templates.map((t) => t.position)) + 1 : 1;
 		tplPosition = String(nextPos);
-		formError = null;
 		createTplOpen = true;
 	}
 
@@ -145,13 +141,11 @@
 		editTplRequirementType = tpl.requirementType;
 		editTplDueOffset = String(tpl.dueOffsetDays);
 		editTplPosition = String(tpl.position);
-		formError = null;
 		editTplOpen = true;
 	}
 
 	function openDeleteTpl(tpl: TaskTemplateRow) {
 		deletingTpl = tpl;
-		formError = null;
 		deleteTplOpen = true;
 	}
 </script>
@@ -189,17 +183,9 @@
 				class="space-y-4"
 				use:enhance={() => {
 					submitting = true;
-					formError = null;
 					return async ({ result, update }) => {
 						submitting = false;
-						if (result.type === 'failure') {
-							formError =
-								typeof result.data?.message === 'string'
-									? result.data.message
-									: 'Gagal menambahkan paket.';
-							await update({ reset: false });
-							return;
-						}
+						toastActionResult(result, { errorFallback: 'Gagal menambahkan paket.' });
 						if (result.type === 'success') {
 							createPkgOpen = false;
 						}
@@ -207,20 +193,6 @@
 					};
 				}}
 			>
-				{#if formError}
-					<div
-						role="alert"
-						class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-					>
-						<WarningCircleIcon
-							class="mt-0.5 size-4 shrink-0 text-rose-600"
-							weight="fill"
-							aria-hidden="true"
-						/>
-						<span>{formError}</span>
-					</div>
-				{/if}
-
 				<div class="space-y-1.5">
 					<Label for="create-pkg-name">Nama Paket</Label>
 					<Input
@@ -325,95 +297,110 @@
 						</div>
 					</div>
 
-					<div class="px-6 py-4">
-						<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-							<div
-								class="flex items-center gap-2 text-xs font-bold tracking-[0.06em] text-slate-500 uppercase"
-							>
-								<ListChecksIcon class="size-4" aria-hidden="true" />
+					<details class="group template-disclosure">
+						<summary
+							class="group/summary flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-3.5 text-slate-500 transition-colors select-none hover:bg-slate-100/80 hover:text-brand-slate focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-blue [&::-webkit-details-marker]:hidden"
+						>
+							<span class="flex items-center gap-2 text-xs font-bold tracking-[0.06em] uppercase">
+								<ListChecksIcon class="size-4 shrink-0" aria-hidden="true" />
 								<span>Template Tugas Onboarding</span>
-							</div>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								class="min-h-8 px-3 text-xs"
-								onclick={() => openCreateTpl(pkg)}
-							>
-								<PlusIcon class="size-3.5" weight="bold" aria-hidden="true" />
-								<span>Tambah Template</span>
-							</Button>
-						</div>
+								<span
+									class="font-semibold text-slate-400 tabular-nums group-hover/summary:text-slate-500"
+								>
+									({pkg.templates.length})
+								</span>
+							</span>
+							<CaretDownIcon
+								class="size-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-hover/summary:text-brand-slate motion-reduce:transition-none"
+								weight="bold"
+								aria-hidden="true"
+							/>
+						</summary>
 
-						{#if pkg.templates.length === 0}
-							<p
-								class="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center text-sm text-slate-500"
-							>
-								Belum ada template tugas untuk paket ini.
-							</p>
-						{:else}
-							<div class="overflow-x-auto rounded-xl border border-slate-200/80">
-								<table class="w-full min-w-[600px] border-collapse text-left text-sm">
-									<thead
-										class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold tracking-[0.05em] text-slate-500 uppercase"
-									>
-										<tr>
-											<th class="px-4 py-2.5">Urut</th>
-											<th class="px-4 py-2.5">Judul Tugas</th>
-											<th class="px-4 py-2.5">Pemilik</th>
-											<th class="px-4 py-2.5">Bukti</th>
-											<th class="px-4 py-2.5">Tenggat</th>
-											<th class="px-4 py-2.5 text-right">Aksi</th>
-										</tr>
-									</thead>
-									<tbody class="divide-y divide-slate-200/60">
-										{#each pkg.templates as tpl (tpl.id)}
-											{@const oMeta = ownerMeta[tpl.ownerType]}
-											<tr class="hover:bg-slate-50/70">
-												<td class="px-4 py-3 font-semibold text-slate-500 tabular-nums">
-													{tpl.position}
-												</td>
-												<td class="px-4 py-3 font-semibold text-brand-slate">{tpl.title}</td>
-												<td class="px-4 py-3">
-													<Badge tone={oMeta.tone}>{oMeta.label}</Badge>
-												</td>
-												<td class="px-4 py-3 text-slate-600">
-													{requirementLabels[tpl.requirementType]}
-												</td>
-												<td class="px-4 py-3 font-medium text-slate-700 tabular-nums">
-													H+{tpl.dueOffsetDays}
-												</td>
-												<td class="px-4 py-3">
-													<div class="flex items-center justify-end gap-1.5">
-														<Button
-															type="button"
-															variant="ghost"
-															size="sm"
-															class="min-h-8 px-2.5 text-xs"
-															onclick={() => openEditTpl(tpl)}
-														>
-															<PencilSimpleIcon class="size-3.5" aria-hidden="true" />
-															<span>Ubah</span>
-														</Button>
-														<Button
-															type="button"
-															variant="ghost"
-															size="sm"
-															class="min-h-8 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-															onclick={() => openDeleteTpl(tpl)}
-														>
-															<TrashIcon class="size-3.5" aria-hidden="true" />
-															<span>Hapus</span>
-														</Button>
-													</div>
-												</td>
-											</tr>
-										{/each}
-									</tbody>
-								</table>
+						<div class="border-t border-slate-200/70 px-6 py-4">
+							<div class="mb-3 flex justify-end">
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									class="min-h-8 px-3 text-xs"
+									onclick={() => openCreateTpl(pkg)}
+								>
+									<PlusIcon class="size-3.5" weight="bold" aria-hidden="true" />
+									<span>Tambah Template</span>
+								</Button>
 							</div>
-						{/if}
-					</div>
+
+							{#if pkg.templates.length === 0}
+								<p
+									class="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-center text-sm text-slate-500"
+								>
+									Belum ada template tugas untuk paket ini.
+								</p>
+							{:else}
+								<div class="overflow-x-auto rounded-xl border border-slate-200/80">
+									<table class="w-full min-w-[600px] border-collapse text-left text-sm">
+										<thead
+											class="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-bold tracking-[0.05em] text-slate-500 uppercase"
+										>
+											<tr>
+												<th class="px-4 py-2.5">Urut</th>
+												<th class="px-4 py-2.5">Judul Tugas</th>
+												<th class="px-4 py-2.5">Pemilik</th>
+												<th class="px-4 py-2.5">Bukti</th>
+												<th class="px-4 py-2.5">Tenggat</th>
+												<th class="px-4 py-2.5 text-right">Aksi</th>
+											</tr>
+										</thead>
+										<tbody class="divide-y divide-slate-200/60">
+											{#each pkg.templates as tpl (tpl.id)}
+												{@const oMeta = ownerMeta[tpl.ownerType]}
+												<tr class="hover:bg-slate-50/70">
+													<td class="px-4 py-3 font-semibold text-slate-500 tabular-nums">
+														{tpl.position}
+													</td>
+													<td class="px-4 py-3 font-semibold text-brand-slate">{tpl.title}</td>
+													<td class="px-4 py-3">
+														<Badge tone={oMeta.tone}>{oMeta.label}</Badge>
+													</td>
+													<td class="px-4 py-3 text-slate-600">
+														{requirementLabels[tpl.requirementType]}
+													</td>
+													<td class="px-4 py-3 font-medium text-slate-700 tabular-nums">
+														H+{tpl.dueOffsetDays}
+													</td>
+													<td class="px-4 py-3">
+														<div class="flex items-center justify-end gap-1.5">
+															<Button
+																type="button"
+																variant="ghost"
+																size="sm"
+																class="min-h-8 px-2.5 text-xs"
+																onclick={() => openEditTpl(tpl)}
+															>
+																<PencilSimpleIcon class="size-3.5" aria-hidden="true" />
+																<span>Ubah</span>
+															</Button>
+															<Button
+																type="button"
+																variant="ghost"
+																size="sm"
+																class="min-h-8 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+																onclick={() => openDeleteTpl(tpl)}
+															>
+																<TrashIcon class="size-3.5" aria-hidden="true" />
+																<span>Hapus</span>
+															</Button>
+														</div>
+													</td>
+												</tr>
+											{/each}
+										</tbody>
+									</table>
+								</div>
+							{/if}
+						</div>
+					</details>
 				</Card>
 			{/each}
 		</div>
@@ -433,17 +420,9 @@
 			class="space-y-4"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Gagal memperbarui paket.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Gagal memperbarui paket.' });
 					if (result.type === 'success') {
 						editPkgOpen = false;
 					}
@@ -452,20 +431,6 @@
 			}}
 		>
 			<input type="hidden" name="id" value={editingPkg.id} />
-
-			{#if formError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-				>
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-					<span>{formError}</span>
-				</div>
-			{/if}
 
 			<div class="space-y-1.5">
 				<Label for="edit-pkg-name">Nama Paket</Label>
@@ -527,17 +492,9 @@
 			class="space-y-3"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Gagal menghapus paket.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Gagal menghapus paket.' });
 					if (result.type === 'success') {
 						deletePkgOpen = false;
 					}
@@ -546,20 +503,6 @@
 			}}
 		>
 			<input type="hidden" name="id" value={deletingPkg.id} />
-
-			{#if formError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-				>
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-					<span>{formError}</span>
-				</div>
-			{/if}
 
 			<p class="text-sm leading-relaxed text-slate-600">
 				Menghapus paket <strong class="text-brand-slate">{deletingPkg.name}</strong> juga akan
@@ -601,17 +544,9 @@
 			class="space-y-4"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Gagal menambahkan template.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Gagal menambahkan template.' });
 					if (result.type === 'success') {
 						createTplOpen = false;
 					}
@@ -620,20 +555,6 @@
 			}}
 		>
 			<input type="hidden" name="packageId" value={tplTargetPkg.id} />
-
-			{#if formError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-				>
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-					<span>{formError}</span>
-				</div>
-			{/if}
 
 			<div class="space-y-1.5">
 				<Label for="create-tpl-title">Judul Tugas</Label>
@@ -728,17 +649,9 @@
 			class="space-y-4"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Gagal memperbarui template.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Gagal memperbarui template.' });
 					if (result.type === 'success') {
 						editTplOpen = false;
 					}
@@ -747,20 +660,6 @@
 			}}
 		>
 			<input type="hidden" name="id" value={editingTpl.id} />
-
-			{#if formError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-				>
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-					<span>{formError}</span>
-				</div>
-			{/if}
 
 			<div class="space-y-1.5">
 				<Label for="edit-tpl-title">Judul Tugas</Label>
@@ -855,17 +754,9 @@
 			class="space-y-3"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Gagal menghapus template.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Gagal menghapus template.' });
 					if (result.type === 'success') {
 						deleteTplOpen = false;
 					}
@@ -896,3 +787,24 @@
 		</Button>
 	{/snippet}
 </Dialog>
+
+<style>
+	.template-disclosure::details-content {
+		interpolate-size: allow-keywords;
+		overflow: clip;
+		contain: layout;
+	}
+
+	.template-disclosure:not([open])::details-content {
+		block-size: 0;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.template-disclosure::details-content {
+			transition: block-size, content-visibility, display;
+			transition-duration: 0.25s;
+			transition-timing-function: ease-in-out;
+			transition-behavior: allow-discrete;
+		}
+	}
+</style>

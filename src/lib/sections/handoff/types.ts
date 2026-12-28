@@ -76,17 +76,6 @@ export type HandoffQueueItem = {
 	stakeholders: HandoffStakeholder[];
 };
 
-export type HandoffActionFeedback = {
-	action?: string;
-	ok?: boolean;
-	dealId?: number;
-	briefId?: number;
-	accountId?: number;
-	portalToken?: string;
-	message?: string;
-	fieldErrors?: Record<string, string>;
-} | null;
-
 export const handoffStatusMeta: Record<
 	HandoffStatus,
 	{ label: string; tone: BadgeTone; shortHint: string }

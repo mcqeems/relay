@@ -10,9 +10,7 @@
 		ShieldCheckIcon,
 		TrashIcon,
 		UserIcon,
-		UsersIcon,
-		WarningCircleIcon,
-		WarningIcon
+		UsersIcon
 	} from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -24,12 +22,12 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, safeExternalHref } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 	import {
 		requirementTypeLabels,
 		taskOwnerLabels,
 		taskStatusLabels,
 		taskStatusTones,
-		type ActionFeedback,
 		type BlockerRow,
 		type TaskRow
 	} from './types.ts';
@@ -37,13 +35,11 @@
 	let {
 		tasks,
 		blockers,
-		canEdit,
-		form
+		canEdit
 	}: {
 		tasks: TaskRow[];
 		blockers: BlockerRow[];
 		canEdit: boolean;
-		form: ActionFeedback;
 	} = $props();
 
 	let taskDialogOpen = $state(false);
@@ -61,7 +57,6 @@
 	let busyTaskId = $state<number | null>(null);
 	let busyBlockerId = $state<number | null>(null);
 
-	const taskFeedback = $derived(form?.scope === 'tasks' ? form : null);
 	const internalTasks = $derived(tasks.filter((t) => t.ownerType === 'internal'));
 	const clientTasks = $derived(tasks.filter((t) => t.ownerType === 'client'));
 	const activeBlockers = $derived(blockers.filter((b) => b.isActive));
@@ -189,9 +184,10 @@
 							action="?/updateTaskStatus"
 							use:enhance={() => {
 								busyTaskId = task.id;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update();
 									busyTaskId = null;
+									toastActionResult(result, { errorFallback: 'Gagal memperbarui status tugas.' });
 								};
 							}}
 						>
@@ -215,9 +211,10 @@
 							action="?/updateTaskStatus"
 							use:enhance={() => {
 								busyTaskId = task.id;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update();
 									busyTaskId = null;
+									toastActionResult(result, { errorFallback: 'Gagal memperbarui status tugas.' });
 								};
 							}}
 						>
@@ -241,9 +238,10 @@
 							action="?/updateTaskStatus"
 							use:enhance={() => {
 								busyTaskId = task.id;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update();
 									busyTaskId = null;
+									toastActionResult(result, { errorFallback: 'Gagal memperbarui status tugas.' });
 								};
 							}}
 						>
@@ -266,9 +264,10 @@
 							action="?/updateTaskStatus"
 							use:enhance={() => {
 								busyTaskId = task.id;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update();
 									busyTaskId = null;
+									toastActionResult(result, { errorFallback: 'Gagal memperbarui status tugas.' });
 								};
 							}}
 						>
@@ -291,9 +290,10 @@
 						action="?/deleteTask"
 						use:enhance={() => {
 							busyTaskId = task.id;
-							return async ({ update }) => {
+							return async ({ result, update }) => {
 								await update();
 								busyTaskId = null;
+								toastActionResult(result, { errorFallback: 'Gagal menghapus tugas.' });
 							};
 						}}
 					>
@@ -316,46 +316,6 @@
 {/snippet}
 
 <div class="space-y-5">
-	{#if taskFeedback?.message}
-		<div
-			role={taskFeedback.ok ? 'status' : 'alert'}
-			class={[
-				'flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm',
-				taskFeedback.ok
-					? taskFeedback.warning
-						? 'border-amber-200 bg-amber-50 text-amber-900'
-						: 'border-emerald-200 bg-emerald-50 text-emerald-900'
-					: 'border-rose-200 bg-rose-50 text-rose-800'
-			].join(' ')}
-		>
-			{#if taskFeedback.ok && !taskFeedback.warning}
-				<CheckCircleIcon
-					class="mt-0.5 size-4 shrink-0 text-emerald-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{:else if taskFeedback.warning}
-				<WarningIcon
-					class="mt-0.5 size-4 shrink-0 text-amber-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{:else}
-				<WarningCircleIcon
-					class="mt-0.5 size-4 shrink-0 text-rose-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{/if}
-			<div class="space-y-0.5">
-				<p class="font-medium">{taskFeedback.message}</p>
-				{#if taskFeedback.warning}
-					<p class="text-xs leading-relaxed">{taskFeedback.warning}</p>
-				{/if}
-			</div>
-		</div>
-	{/if}
-
 	<div class="grid gap-5 lg:grid-cols-3">
 		<!-- Tasks Column -->
 		<div class="space-y-5 lg:col-span-2">
@@ -495,9 +455,12 @@
 												class="mt-3"
 												use:enhance={() => {
 													busyBlockerId = blocker.id;
-													return async ({ update }) => {
+													return async ({ result, update }) => {
 														await update();
 														busyBlockerId = null;
+														toastActionResult(result, {
+															errorFallback: 'Gagal menyelesaikan hambatan.'
+														});
 													};
 												}}
 											>
@@ -565,6 +528,7 @@
 			return async ({ result, update }) => {
 				await update({ reset: result.type === 'success' });
 				taskSubmitting = false;
+				toastActionResult(result, { errorFallback: 'Gagal menambahkan tugas.' });
 				if (result.type === 'success') {
 					resetTaskForm();
 					taskDialogOpen = false;
@@ -645,6 +609,7 @@
 			return async ({ result, update }) => {
 				await update({ reset: result.type === 'success' });
 				blockerSubmitting = false;
+				toastActionResult(result, { errorFallback: 'Gagal menambahkan hambatan.' });
 				if (result.type === 'success') {
 					resetBlockerForm();
 					blockerDialogOpen = false;

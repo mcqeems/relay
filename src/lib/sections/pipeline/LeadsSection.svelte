@@ -6,8 +6,7 @@
 		EnvelopeSimpleIcon,
 		PlusIcon,
 		SparkleIcon,
-		UserPlusIcon,
-		WarningCircleIcon
+		UserPlusIcon
 	} from 'phosphor-svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
@@ -21,6 +20,7 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, formatIdr } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 	import type {
 		LeadRow,
 		LeadStatus,
@@ -79,7 +79,6 @@
 	let ownerId = $state('');
 	let notes = $state('');
 	let creating = $state(false);
-	let createError = $state<string | null>(null);
 
 	// Convert Lead dialog state
 	let convertOpen = $state(false);
@@ -89,7 +88,6 @@
 	let valueIdr = $state('0');
 	let packageId = $state('none');
 	let converting = $state(false);
-	let convertError = $state<string | null>(null);
 
 	const filteredLeads = $derived(
 		statusFilter === 'all' ? leads : leads.filter((l) => l.status === statusFilter)
@@ -115,7 +113,6 @@
 	});
 
 	function openCreateDialog() {
-		createError = null;
 		companyName = '';
 		contactName = '';
 		contactEmail = '';
@@ -128,7 +125,6 @@
 
 	function openConvertDialog(lead: LeadRow) {
 		convertingLead = lead;
-		convertError = null;
 		createDeal = true;
 		dealTitle = `Deal — ${lead.companyName}`.slice(0, 200);
 		valueIdr = '0';
@@ -255,9 +251,12 @@
 											class="inline-flex items-center"
 											use:enhance={() => {
 												busyLeadId = item.id;
-												return async ({ update }) => {
+												return async ({ result, update }) => {
 													await update({ reset: false });
 													busyLeadId = null;
+													toastActionResult(result, {
+														errorFallback: 'Gagal memperbarui status prospek.'
+													});
 												};
 											}}
 										>
@@ -347,16 +346,6 @@
 	description="Catat calon klien potensial sebelum dikualifikasi atau dikonversi menjadi deal."
 	maxWidth="md"
 >
-	{#if createError}
-		<div
-			role="alert"
-			class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-		>
-			<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{createError}</span>
-		</div>
-	{/if}
-
 	<form
 		id="create-lead-form"
 		method="post"
@@ -364,15 +353,12 @@
 		class="space-y-4"
 		use:enhance={() => {
 			creating = true;
-			createError = null;
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				creating = false;
+				toastActionResult(result, { errorFallback: 'Gagal menambahkan prospek.' });
 				if (result.type === 'success') {
 					createOpen = false;
-				} else if (result.type === 'failure') {
-					const data = result.data as { message?: string } | undefined;
-					createError = data?.message ?? 'Gagal menambahkan prospek.';
 				}
 			};
 		}}
@@ -473,16 +459,6 @@
 	maxWidth="md"
 >
 	{#if convertingLead}
-		{#if convertError}
-			<div
-				role="alert"
-				class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-			>
-				<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-				<span>{convertError}</span>
-			</div>
-		{/if}
-
 		<div
 			class="mb-4 rounded-xl border border-slate-200/80 bg-brand-surface/70 px-4 py-3 text-xs leading-relaxed text-slate-700"
 		>
@@ -499,15 +475,18 @@
 			class="space-y-4"
 			use:enhance={() => {
 				converting = true;
-				convertError = null;
 				return async ({ result, update }) => {
 					await update({ reset: false });
 					converting = false;
+					toastActionResult(result, {
+						errorFallback: 'Gagal mengonversi prospek.',
+						action: (d) =>
+							typeof d.organizationId === 'number'
+								? { label: 'Buka Pipeline', href: `/app/pipeline/${d.organizationId}` }
+								: null
+					});
 					if (result.type === 'success') {
 						convertOpen = false;
-					} else if (result.type === 'failure') {
-						const data = result.data as { message?: string } | undefined;
-						convertError = data?.message ?? 'Gagal mengonversi prospek.';
 					}
 				};
 			}}

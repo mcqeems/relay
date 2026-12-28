@@ -7,13 +7,10 @@
 		CaretDownIcon,
 		CaretUpDownIcon,
 		CaretUpIcon,
-		CheckCircleIcon,
 		CircleNotchIcon,
 		InfoIcon,
 		MagnifyingGlassIcon,
-		PlusIcon,
-		WarningCircleIcon,
-		XIcon
+		PlusIcon
 	} from 'phosphor-svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
@@ -27,13 +24,13 @@
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, formatIdr, formatIdrCompact } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 	import DealFormDialog from './DealFormDialog.svelte';
 	import LeadsSection from './LeadsSection.svelte';
 	import type {
 		LeadRow,
 		OrganizationRow,
 		OrganizationSummaryRow,
-		PipelineActionData,
 		PipelineOverviewStats,
 		PipelineStageRow,
 		PipelineUserRow,
@@ -41,7 +38,7 @@
 	} from './types.ts';
 
 	type OrgFilter = 'all' | 'active' | 'needs_quote' | 'won' | 'empty';
-	type SortKey = 'name' | 'openValue' | 'wonValue' | 'date';
+	type SortKey = 'name' | 'openValue' | 'wonValue' | 'targetDate' | 'activityDate';
 	type SortDir = 'asc' | 'desc';
 
 	const PAGE_SIZE = 20;
@@ -64,8 +61,7 @@
 		orgs,
 		orgSummaries,
 		overviewStats,
-		leads,
-		form
+		leads
 	}: {
 		currentUserId: string;
 		canEdit: boolean;
@@ -76,7 +72,6 @@
 		orgSummaries: OrganizationSummaryRow[];
 		overviewStats: PipelineOverviewStats;
 		leads: LeadRow[];
-		form: PipelineActionData | null;
 	} = $props();
 
 	let activeTab = $state('orgs');
@@ -85,14 +80,6 @@
 	let sortKey = $state<SortKey>('openValue');
 	let sortDir = $state<SortDir>('desc');
 	let visibleCount = $state(PAGE_SIZE);
-
-	// Feedback banner
-	let banner = $state<{
-		kind: 'success' | 'error';
-		message: string;
-		organizationId?: number;
-	} | null>(null);
-	let lastHandledForm: PipelineActionData | null = null;
 
 	// Create Deal dialog
 	let dealDialogOpen = $state(false);
@@ -104,19 +91,6 @@
 	let orgWebsite = $state('');
 	let orgNotes = $state('');
 	let creatingOrg = $state(false);
-	let orgError = $state<string | null>(null);
-
-	$effect(() => {
-		if (!form || form === lastHandledForm) return;
-		lastHandledForm = form;
-		if (form.message) {
-			banner = {
-				kind: form.ok === false ? 'error' : 'success',
-				message: form.message,
-				organizationId: form.ok === false ? undefined : form.organizationId
-			};
-		}
-	});
 
 	const tabItems = $derived<TabItem[]>([
 		{ value: 'orgs', label: 'Organisasi', badge: orgSummaries.length },
@@ -148,8 +122,8 @@
 		return counts;
 	});
 
-	function toDateValue(org: OrganizationSummaryRow): number {
-		const raw = org.nearestCloseDate ?? org.lastActivityAt;
+	function toDateValue(raw: string | Date | null): number {
+		if (!raw) return 0;
 		const time = new Date(raw).getTime();
 		return Number.isNaN(time) ? 0 : time;
 	}
@@ -176,7 +150,11 @@
 				if (a.wonValueIdr !== b.wonValueIdr) return factor * (a.wonValueIdr - b.wonValueIdr);
 				return collator.compare(a.name, b.name);
 			}
-			const diff = toDateValue(a) - toDateValue(b);
+			if (sortKey === 'targetDate') {
+				const diff = toDateValue(a.nearestCloseDate) - toDateValue(b.nearestCloseDate);
+				return diff !== 0 ? factor * diff : collator.compare(a.name, b.name);
+			}
+			const diff = toDateValue(a.lastActivityAt) - toDateValue(b.lastActivityAt);
 			return diff !== 0 ? factor * diff : collator.compare(a.name, b.name);
 		});
 	});
@@ -200,7 +178,6 @@
 	}
 
 	function openOrgDialog() {
-		orgError = null;
 		orgName = '';
 		orgSector = '';
 		orgWebsite = '';
@@ -231,9 +208,6 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-end justify-between gap-4">
 		<div class="min-w-0">
-			<p class="text-xs font-bold tracking-wider text-brand-blue uppercase">
-				Domain 1 · Sales Engine
-			</p>
 			<h1 class="mt-1 text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
 				Pipeline &amp; Deal Engine
 			</h1>
@@ -278,58 +252,8 @@
 		</div>
 	{/if}
 
-	{#if banner}
-		<div
-			role={banner.kind === 'error' ? 'alert' : 'status'}
-			class={[
-				'flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm',
-				banner.kind === 'error'
-					? 'border-rose-200 bg-rose-50 text-rose-800'
-					: 'border-emerald-200 bg-emerald-50 text-emerald-900'
-			].join(' ')}
-		>
-			<div class="flex items-start gap-2.5">
-				{#if banner.kind === 'error'}
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-				{:else}
-					<CheckCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-emerald-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-				{/if}
-				<span>{banner.message}</span>
-			</div>
-
-			<div class="flex items-center gap-2">
-				{#if banner.kind === 'success' && banner.organizationId}
-					<a
-						href={`/app/pipeline/${banner.organizationId}`}
-						class="inline-flex min-h-8 items-center gap-1 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
-					>
-						<span>Buka Pipeline</span>
-						<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
-					</a>
-				{/if}
-				<button
-					type="button"
-					onclick={() => (banner = null)}
-					aria-label="Tutup pemberitahuan"
-					class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-current opacity-70 hover:opacity-100"
-				>
-					<XIcon class="size-3.5" weight="bold" aria-hidden="true" />
-				</button>
-			</div>
-		</div>
-	{/if}
-
 	<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<KpiCard
-			accent
 			label="Pipeline Terbuka"
 			value={formatIdrCompact(overviewStats.openPipelineIdr)}
 			hint={`${overviewStats.openDealCount} deal aktif`}
@@ -536,7 +460,7 @@
 									</th>
 									<th
 										scope="col"
-										aria-sort={sortKey === 'date'
+										aria-sort={sortKey === 'targetDate'
 											? sortDir === 'asc'
 												? 'ascending'
 												: 'descending'
@@ -545,11 +469,45 @@
 									>
 										<button
 											type="button"
-											onclick={() => toggleSort('date')}
+											onclick={() => toggleSort('targetDate')}
 											class="flex w-full cursor-pointer items-center gap-1.5 px-4 py-3.5 text-left uppercase transition-colors hover:text-brand-slate focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-blue"
 										>
-											<span>Target / Aktivitas</span>
-											{#if sortKey === 'date'}
+											<span>Target Closing</span>
+											{#if sortKey === 'targetDate'}
+												{#if sortDir === 'asc'}
+													<CaretUpIcon
+														class="size-3.5 text-brand-blue"
+														weight="bold"
+														aria-hidden="true"
+													/>
+												{:else}
+													<CaretDownIcon
+														class="size-3.5 text-brand-blue"
+														weight="bold"
+														aria-hidden="true"
+													/>
+												{/if}
+											{:else}
+												<CaretUpDownIcon class="size-3.5 opacity-50" aria-hidden="true" />
+											{/if}
+										</button>
+									</th>
+									<th
+										scope="col"
+										aria-sort={sortKey === 'activityDate'
+											? sortDir === 'asc'
+												? 'ascending'
+												: 'descending'
+											: undefined}
+										class="p-0"
+									>
+										<button
+											type="button"
+											onclick={() => toggleSort('activityDate')}
+											class="flex w-full cursor-pointer items-center gap-1.5 px-4 py-3.5 text-left uppercase transition-colors hover:text-brand-slate focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-blue"
+										>
+											<span>Aktivitas Terakhir</span>
+											{#if sortKey === 'activityDate'}
 												{#if sortDir === 'asc'}
 													<CaretUpIcon
 														class="size-3.5 text-brand-blue"
@@ -606,11 +564,10 @@
 											{#if org.openDealCount > 0}
 												<p
 													class="font-normal whitespace-nowrap text-brand-slate"
-													title={formatIdr(org.openValueIdr)}
+													title={`${org.openDealCount}`}
 												>
-													{formatIdrCompact(org.openValueIdr)}
+													{org.openDealCount}
 												</p>
-												<p class="text-xs text-slate-500">{org.openDealCount} aktif</p>
 											{:else}
 												<span class="text-slate-400">-</span>
 											{/if}
@@ -619,45 +576,39 @@
 											{#if org.wonDealCount > 0}
 												<p
 													class="font-normal whitespace-nowrap text-emerald-700"
-													title={formatIdr(org.wonValueIdr)}
+													title={`${org.wonDealCount}`}
 												>
-													{formatIdrCompact(org.wonValueIdr)}
+													{org.wonDealCount}
 												</p>
-												<p class="text-xs text-slate-500">{org.wonDealCount} won</p>
 											{:else}
 												<span class="text-slate-400">-</span>
 											{/if}
 										</td>
 										<td class="px-4 py-3.5">
-											<div class="space-y-1">
-												<p
-													class="flex items-center gap-1.5 text-xs whitespace-nowrap text-slate-600"
-												>
+											<p
+												class="flex items-center gap-1.5 text-xs whitespace-nowrap text-slate-600"
+											>
+												{#if org.nearestCloseDate}
 													<CalendarBlankIcon
 														class="size-3.5 shrink-0 text-slate-400"
 														aria-hidden="true"
 													/>
-													{#if org.nearestCloseDate}
-														<span>Target {formatDateId(org.nearestCloseDate)}</span>
-													{:else}
-														<span>{formatDateId(org.lastActivityAt)}</span>
-													{/if}
-												</p>
-												{#if org.ownerNames.length > 0}
-													<div class="flex items-center gap-1">
-														{#each org.ownerNames.slice(0, 2) as ownerName (ownerName)}
-															<span title={ownerName}>
-																<Avatar name={ownerName} size="sm" class="size-5 text-[9px]" />
-															</span>
-														{/each}
-														{#if org.ownerNames.length > 2}
-															<span class="text-[11px] font-semibold text-slate-500">
-																+{org.ownerNames.length - 2}
-															</span>
-														{/if}
-													</div>
+													<span>{formatDateId(org.nearestCloseDate)}</span>
+												{:else}
+													<span class="text-slate-400">-</span>
 												{/if}
-											</div>
+											</p>
+										</td>
+										<td class="px-4 py-3.5">
+											<p
+												class="flex items-center gap-1.5 text-xs whitespace-nowrap text-slate-600"
+											>
+												<CalendarBlankIcon
+													class="size-3.5 shrink-0 text-slate-400"
+													aria-hidden="true"
+												/>
+												<span>{formatDateId(org.lastActivityAt)}</span>
+											</p>
 										</td>
 										<td class="px-5 py-3.5 text-right">
 											<a
@@ -720,6 +671,20 @@
 										<p class="text-[11px] text-slate-500">{org.wonDealCount} won</p>
 									{/if}
 								</div>
+								<div class="col-span-2 grid grid-cols-2 gap-3 border-t border-slate-200/70 pt-3">
+									<div>
+										<p class="font-medium text-slate-500">Target Closing</p>
+										<p class="mt-0.5 text-xs text-brand-slate">
+											{org.nearestCloseDate ? formatDateId(org.nearestCloseDate) : '-'}
+										</p>
+									</div>
+									<div>
+										<p class="font-medium text-slate-500">Aktivitas Terakhir</p>
+										<p class="mt-0.5 text-xs text-brand-slate">
+											{formatDateId(org.lastActivityAt)}
+										</p>
+									</div>
+								</div>
 							</div>
 
 							<div class="mt-3 flex items-center justify-between gap-2">
@@ -729,13 +694,6 @@
 									{/if}
 									{#if org.needsQuoteCount > 0}
 										<Badge tone="neutral">{org.needsQuoteCount} tanpa penawaran</Badge>
-									{/if}
-									{#if org.pendingHandoffCount === 0 && org.needsQuoteCount === 0}
-										<span class="text-xs text-slate-500">
-											{org.nearestCloseDate
-												? `Target ${formatDateId(org.nearestCloseDate)}`
-												: formatDateId(org.lastActivityAt)}
-										</span>
 									{/if}
 								</div>
 								<a
@@ -789,16 +747,6 @@
 	description="Tambahkan perusahaan baru ke direktori klien dan pipeline."
 	maxWidth="md"
 >
-	{#if orgError}
-		<div
-			role="alert"
-			class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-		>
-			<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{orgError}</span>
-		</div>
-	{/if}
-
 	<form
 		id="create-org-form"
 		method="post"
@@ -806,15 +754,18 @@
 		class="space-y-4"
 		use:enhance={() => {
 			creatingOrg = true;
-			orgError = null;
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				creatingOrg = false;
+				toastActionResult(result, {
+					errorFallback: 'Gagal menambahkan organisasi.',
+					action: (d) =>
+						typeof d.organizationId === 'number'
+							? { label: 'Buka Pipeline', href: `/app/pipeline/${d.organizationId}` }
+							: null
+				});
 				if (result.type === 'success') {
 					orgDialogOpen = false;
-				} else if (result.type === 'failure') {
-					const data = result.data as { message?: string } | undefined;
-					orgError = data?.message ?? 'Gagal menambahkan organisasi.';
 				}
 			};
 		}}

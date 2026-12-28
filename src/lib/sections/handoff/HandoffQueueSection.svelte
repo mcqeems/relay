@@ -4,7 +4,6 @@
 		ArrowRightIcon,
 		ArrowSquareOutIcon,
 		BuildingsIcon,
-		CheckCircleIcon,
 		ClockCountdownIcon,
 		FileTextIcon,
 		MagnifyingGlassIcon,
@@ -24,7 +23,6 @@
 	import {
 		handoffStatusMeta,
 		type HandoffAccountManager,
-		type HandoffActionFeedback,
 		type HandoffPackage,
 		type HandoffQueueItem,
 		type HandoffStatus
@@ -35,8 +33,7 @@
 		slaPolicy,
 		items,
 		packages,
-		accountManagers,
-		form
+		accountManagers
 	}: {
 		user: {
 			id: string;
@@ -52,18 +49,12 @@
 		items: HandoffQueueItem[];
 		packages: HandoffPackage[];
 		accountManagers: HandoffAccountManager[];
-		form: HandoffActionFeedback;
 	} = $props();
 
 	let activeTab = $state<'all' | HandoffStatus>('all');
 	let searchQuery = $state('');
 	let selectedDealId = $state<number | null>(null);
 	let dialogOpen = $state(false);
-	let activeFeedback = $state<HandoffActionFeedback>(null);
-
-	$effect(() => {
-		activeFeedback = form;
-	});
 
 	const counts = $derived({
 		all: items.length,
@@ -104,9 +95,6 @@
 	}
 
 	function openDeal(dealId: number) {
-		if (selectedDealId !== dealId) {
-			activeFeedback = null;
-		}
 		selectedDealId = dealId;
 		dialogOpen = true;
 	}
@@ -189,8 +177,16 @@
 								<h2 class="text-base font-extrabold tracking-tight text-brand-slate">
 									{item.dealTitle}
 								</h2>
+								<div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+									<span class="font-display text-sm font-bold text-brand-slate tabular-nums">
+										{formatIdr(item.valueIdr)}
+									</span>
+									<span class="text-xs text-slate-500">
+										· Closed-Won {formatDateId(item.closedWonAt)}
+									</span>
+								</div>
 								<div
-									class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
+									class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
 								>
 									<span class="inline-flex items-center gap-1 font-medium">
 										<BuildingsIcon class="size-3.5 text-slate-400" aria-hidden="true" />
@@ -208,9 +204,7 @@
 							</div>
 
 							{#if item.status === 'clarification_requested' && item.clarificationReason}
-								<p
-									class="flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900"
-								>
+								<p class="flex items-start gap-1.5 rounded-xl text-xs text-amber-900">
 									<WarningIcon
 										class="mt-0.5 size-3.5 shrink-0 text-amber-600"
 										weight="fill"
@@ -221,39 +215,28 @@
 							{/if}
 						</div>
 
-						<!-- Right: commercial value + actions -->
+						<!-- Right: actions -->
 						<div
-							class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-3 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0"
+							class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0"
 						>
-							<div class="lg:text-right">
-								<p class="font-display text-lg font-extrabold text-brand-slate tabular-nums">
-									{formatIdr(item.valueIdr)}
-								</p>
-								<p class="text-xs text-slate-500">
-									Closed-Won {formatDateId(item.closedWonAt)}
-								</p>
-							</div>
-
-							<div class="flex flex-wrap items-center gap-2">
-								{#if item.status === 'approved' && item.accountId !== null}
-									<a
-										href="/app/accounts/{item.accountId}"
-										class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
-									>
-										<span>Buka Akun</span>
-										<ArrowSquareOutIcon class="size-4" aria-hidden="true" />
-									</a>
-								{/if}
-								<Button
-									type="button"
-									size="sm"
-									variant={getActionVariant(item)}
-									onclick={() => openDeal(item.dealId)}
+							{#if item.status === 'approved' && item.accountId !== null}
+								<a
+									href="/app/accounts/{item.accountId}"
+									class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
 								>
-									<span>{getActionLabel(item)}</span>
-									<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
-								</Button>
-							</div>
+									<span>Buka Akun</span>
+									<ArrowSquareOutIcon class="size-4" aria-hidden="true" />
+								</a>
+							{/if}
+							<Button
+								type="button"
+								size="sm"
+								variant={getActionVariant(item)}
+								onclick={() => openDeal(item.dealId)}
+							>
+								<span>{getActionLabel(item)}</span>
+								<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
+							</Button>
 						</div>
 					</div>
 				</Card>
@@ -266,9 +249,6 @@
 	<!-- Page header -->
 	<header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 		<div class="space-y-1">
-			<p class="text-xs font-bold tracking-[0.08em] text-brand-blue uppercase">
-				Domain 2 · Handoff Gate
-			</p>
 			<h1 class="font-display text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
 				Jembatan Handoff Sales ke AM
 			</h1>
@@ -276,17 +256,6 @@
 				Pastikan setiap deal Closed-Won memiliki brief lengkap dan stakeholder terpetakan sebelum
 				akun klien diaktifkan.
 			</p>
-		</div>
-
-		<div class="flex shrink-0 flex-wrap items-center gap-2">
-			<Badge tone="blue" dot>
-				<ClockCountdownIcon class="size-3.5" aria-hidden="true" />
-				<span>SLA review {slaPolicy.handoffReviewHours} jam</span>
-			</Badge>
-			<Badge tone="teal">
-				<CheckCircleIcon class="size-3.5" aria-hidden="true" />
-				<span>Target onboarding {slaPolicy.onboardingTargetDays} hari</span>
-			</Badge>
 		</div>
 	</header>
 
@@ -297,7 +266,6 @@
 			label="Menunggu Review"
 			value={counts.submitted}
 			hint="Antrean tinjauan Account Manager"
-			accent={counts.submitted > 0}
 		/>
 		<KpiCard
 			label="Klarifikasi"
@@ -318,15 +286,6 @@
 	<!-- Tabs + search toolbar -->
 	<Tabs items={tabItems} bind:value={activeTab} class="space-y-4">
 		<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-			<p class="text-xs font-medium text-slate-500">
-				{#if user.canSubmit && user.canReview}
-					Mode Admin Ops: dapat melengkapi brief sekaligus menyetujui handoff.
-				{:else if user.canSubmit}
-					Mode Sales: lengkapi brief, petakan stakeholder, lalu ajukan review ke AM.
-				{:else}
-					Mode Account Manager: tinjau brief masuk, minta klarifikasi, atau aktifkan akun klien.
-				{/if}
-			</p>
 			<div class="relative w-full sm:w-72">
 				<MagnifyingGlassIcon
 					class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
@@ -359,5 +318,4 @@
 	canSubmit={user.canSubmit}
 	canReview={user.canReview}
 	handoffReviewHours={slaPolicy.handoffReviewHours}
-	feedback={activeFeedback}
 />

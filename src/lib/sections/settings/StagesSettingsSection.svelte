@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { PencilSimpleIcon, PlusIcon, TrashIcon, WarningCircleIcon } from 'phosphor-svelte';
+	import { PencilSimpleIcon, PlusIcon, TrashIcon } from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -9,6 +9,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	export type StageRow = {
 		id: number;
@@ -28,7 +29,6 @@
 	let editOpen = $state(false);
 	let deleteOpen = $state(false);
 	let submitting = $state(false);
-	let formError = $state<string | null>(null);
 
 	let createName = $state('');
 	let createSlug = $state('');
@@ -61,7 +61,6 @@
 		createRequiresQuote = false;
 		createIsClosedWon = false;
 		createIsClosedLost = false;
-		formError = null;
 	}
 
 	function openEdit(stage: StageRow) {
@@ -73,13 +72,11 @@
 		editRequiresQuote = stage.requiresQuote;
 		editIsClosedWon = stage.isClosedWon;
 		editIsClosedLost = stage.isClosedLost;
-		formError = null;
 		editOpen = true;
 	}
 
 	function openDelete(stage: StageRow) {
 		deletingStage = stage;
-		formError = null;
 		deleteOpen = true;
 	}
 
@@ -133,17 +130,9 @@
 				class="space-y-4"
 				use:enhance={() => {
 					submitting = true;
-					formError = null;
 					return async ({ result, update }) => {
 						submitting = false;
-						if (result.type === 'failure') {
-							formError =
-								typeof result.data?.message === 'string'
-									? result.data.message
-									: 'Gagal menambahkan tahapan.';
-							await update({ reset: false });
-							return;
-						}
+						toastActionResult(result, { errorFallback: 'Gagal menambahkan tahapan.' });
 						if (result.type === 'success') {
 							createOpen = false;
 						}
@@ -151,20 +140,6 @@
 					};
 				}}
 			>
-				{#if formError}
-					<div
-						role="alert"
-						class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-					>
-						<WarningCircleIcon
-							class="mt-0.5 size-4 shrink-0 text-rose-600"
-							weight="fill"
-							aria-hidden="true"
-						/>
-						<span>{formError}</span>
-					</div>
-				{/if}
-
 				<div class="space-y-1.5">
 					<Label for="create-stage-name">Nama Tahapan</Label>
 					<Input
@@ -356,17 +331,9 @@
 			class="space-y-4"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Gagal memperbarui tahapan.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Gagal memperbarui tahapan.' });
 					if (result.type === 'success') {
 						editOpen = false;
 					}
@@ -375,20 +342,6 @@
 			}}
 		>
 			<input type="hidden" name="id" value={editingStage.id} />
-
-			{#if formError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-				>
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-					<span>{formError}</span>
-				</div>
-			{/if}
 
 			<div class="space-y-1.5">
 				<Label for="edit-stage-name">Nama Tahapan</Label>
@@ -488,17 +441,9 @@
 			class="space-y-4"
 			use:enhance={() => {
 				submitting = true;
-				formError = null;
 				return async ({ result, update }) => {
 					submitting = false;
-					if (result.type === 'failure') {
-						formError =
-							typeof result.data?.message === 'string'
-								? result.data.message
-								: 'Tahapan tidak dapat dihapus.';
-						await update({ reset: false });
-						return;
-					}
+					toastActionResult(result, { errorFallback: 'Tahapan tidak dapat dihapus.' });
 					if (result.type === 'success') {
 						deleteOpen = false;
 					}
@@ -507,20 +452,6 @@
 			}}
 		>
 			<input type="hidden" name="id" value={deletingStage.id} />
-
-			{#if formError}
-				<div
-					role="alert"
-					class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-				>
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-					<span>{formError}</span>
-				</div>
-			{/if}
 
 			{#if deletingStage.dealCount > 0}
 				<div

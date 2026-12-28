@@ -4,11 +4,9 @@
 		ArrowRightIcon,
 		ArrowsClockwiseIcon,
 		CalendarBlankIcon,
-		CheckCircleIcon,
 		HandshakeIcon,
 		KanbanIcon,
-		RocketLaunchIcon,
-		WarningCircleIcon
+		RocketLaunchIcon
 	} from 'phosphor-svelte';
 	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -23,6 +21,7 @@
 		formatSlaRemaining,
 		type RelayRole
 	} from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	export type DashboardData = {
 		user: {
@@ -114,21 +113,9 @@
 		}[];
 	};
 
-	export type DashboardActionData = {
-		ok?: boolean;
-		evaluation?: {
-			blockersOpened: number;
-			blockersResolved: number;
-			healthUpdated: number;
-			renewalsCreated: number;
-		};
-		message?: string;
-	} | null;
-
-	let { data, form }: { data: DashboardData; form?: DashboardActionData } = $props();
+	let { data }: { data: DashboardData } = $props();
 
 	let evaluating = $state(false);
-	let evaluationError = $state<string | null>(null);
 
 	const canEvaluate = $derived(data.user.role === 'admin' || data.user.role === 'am');
 
@@ -215,17 +202,24 @@
 				action="?/runEvaluation"
 				use:enhance={() => {
 					evaluating = true;
-					evaluationError = null;
 					return async ({ result, update }) => {
 						evaluating = false;
-						if (result.type === 'failure') {
-							evaluationError =
-								typeof result.data?.message === 'string'
-									? result.data.message
-									: 'Gagal menjalankan evaluasi otomatis.';
-						} else if (result.type === 'error') {
-							evaluationError = 'Terjadi gangguan saat menjalankan evaluasi.';
-						}
+						toastActionResult(result, {
+							successFallback: 'Evaluasi otomatis selesai dijalankan.',
+							errorFallback: 'Gagal menjalankan evaluasi otomatis.',
+							description: (d) => {
+								const ev = d.evaluation as
+									| {
+											blockersOpened: number;
+											blockersResolved: number;
+											healthUpdated: number;
+											renewalsCreated: number;
+									  }
+									| undefined;
+								if (!ev) return undefined;
+								return `Blocker dibuka: ${ev.blockersOpened} · Blocker selesai: ${ev.blockersResolved} · Kesehatan diperbarui: ${ev.healthUpdated} · Renewal H-${data.policy.renewalWindowDays} dibuat: ${ev.renewalsCreated}`;
+							}
+						});
 						await update({ reset: false });
 					};
 				}}
@@ -243,45 +237,6 @@
 		{/if}
 	</div>
 
-	{#if evaluationError}
-		<div
-			role="alert"
-			class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-		>
-			<WarningCircleIcon
-				class="mt-0.5 size-5 shrink-0 text-rose-600"
-				weight="fill"
-				aria-hidden="true"
-			/>
-			<p class="font-medium">{evaluationError}</p>
-		</div>
-	{:else if form?.ok && form.evaluation}
-		<div
-			role="status"
-			class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-		>
-			<div class="flex items-start gap-2.5">
-				<CheckCircleIcon
-					class="mt-0.5 size-5 shrink-0 text-emerald-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-				<div>
-					<p class="font-semibold">Evaluasi otomatis selesai dijalankan.</p>
-					<p class="mt-0.5 text-xs text-emerald-800">
-						Blocker dibuka: <strong class="tabular-nums">{form.evaluation.blockersOpened}</strong>
-						· Blocker selesai:
-						<strong class="tabular-nums">{form.evaluation.blockersResolved}</strong>
-						· Kesehatan diperbarui:
-						<strong class="tabular-nums">{form.evaluation.healthUpdated}</strong>
-						· Renewal H-{data.policy.renewalWindowDays} dibuat:
-						<strong class="tabular-nums">{form.evaluation.renewalsCreated}</strong>
-					</p>
-				</div>
-			</div>
-		</div>
-	{/if}
-
 	{#if data.user.role === 'admin'}
 		<section aria-labelledby="executive-kpi-heading" class="space-y-3">
 			<div class="flex flex-wrap items-center justify-between gap-2">
@@ -292,14 +247,12 @@
 					>
 						Metrik Eksekutif
 					</h2>
-					<Badge tone="indigo">Admin Ops</Badge>
 				</div>
 				<span class="text-xs text-slate-500">Dihitung otomatis dari data operasional terkini</span>
 			</div>
 
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<KpiCard
-					accent
 					label="Avg. Time-to-Onboard"
 					value={formatDurationDays(data.kpis.avgTimeToOnboardDays)}
 					delta={data.kpis.avgTimeToOnboardDays === null
@@ -352,45 +305,6 @@
 					hint={`${data.kpis.counts.activeAccounts} akun aktif`}
 				/>
 			</div>
-
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-				<a
-					href="/app/pipeline"
-					class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-sm transition-colors hover:border-brand-blue/40 hover:bg-blue-50/30"
-				>
-					<span class="font-medium text-slate-600">Deal Terbuka</span>
-					<span class="font-extrabold text-brand-slate tabular-nums">
-						{data.kpis.counts.openDeals}
-					</span>
-				</a>
-				<a
-					href="/app/handoff"
-					class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-sm transition-colors hover:border-brand-blue/40 hover:bg-blue-50/30"
-				>
-					<span class="font-medium text-slate-600">Handoff Pending</span>
-					<span class="font-extrabold text-brand-blue tabular-nums">
-						{data.kpis.counts.pendingHandoffs}
-					</span>
-				</a>
-				<a
-					href="/app/onboarding"
-					class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-sm transition-colors hover:border-amber-300 hover:bg-amber-50/40"
-				>
-					<span class="font-medium text-slate-600">Akun Terkendala</span>
-					<span class="font-extrabold text-amber-700 tabular-nums">
-						{data.kpis.counts.blockedAccounts}
-					</span>
-				</a>
-				<a
-					href="/app/onboarding"
-					class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-sm transition-colors hover:border-rose-300 hover:bg-rose-50/40"
-				>
-					<span class="font-medium text-slate-600">Kesehatan Merah</span>
-					<span class="font-extrabold text-rose-700 tabular-nums">
-						{data.kpis.counts.redHealthAccounts}
-					</span>
-				</a>
-			</div>
 		</section>
 	{:else if data.user.role === 'am'}
 		<section aria-labelledby="ops-kpi-heading" class="space-y-3">
@@ -399,7 +313,6 @@
 			</h2>
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<KpiCard
-					accent
 					label="Brief Menunggu Review"
 					value={data.kpis.counts.pendingHandoffs}
 					delta={data.kpis.counts.pendingHandoffs > 0 ? 'Perlu tindakan' : 'Bersih'}
@@ -437,7 +350,6 @@
 			</h2>
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 				<KpiCard
-					accent
 					label="Deal Terbuka"
 					value={data.kpis.counts.openDeals}
 					hint={`Dari ${data.kpis.counts.totalDeals} total deal`}

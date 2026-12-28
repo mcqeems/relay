@@ -6,18 +6,16 @@
 		PhoneIcon,
 		PlusIcon,
 		TrashIcon,
-		UsersThreeIcon,
-		WarningCircleIcon,
-		CheckCircleIcon
+		UsersThreeIcon
 	} from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
+	import { notify, toastActionResult } from '#lib/toast.ts';
 	import {
 		stakeholderRoleMeta,
-		type HandoffActionFeedback,
 		type HandoffContact,
 		type HandoffStakeholder,
 		type StakeholderRole
@@ -27,14 +25,12 @@
 		dealId,
 		contacts,
 		stakeholders,
-		canEdit,
-		feedback
+		canEdit
 	}: {
 		dealId: number;
 		contacts: HandoffContact[];
 		stakeholders: HandoffStakeholder[];
 		canEdit: boolean;
-		feedback: HandoffActionFeedback;
 	} = $props();
 
 	let selectedContactId = $state('');
@@ -42,7 +38,6 @@
 	let notes = $state('');
 	let adding = $state(false);
 	let removingId = $state<number | null>(null);
-	let clientError = $state('');
 
 	const roleItems: SelectItem[] = [
 		{ value: 'decision_maker', label: 'Pengambil Keputusan' },
@@ -62,14 +57,6 @@
 		}))
 	);
 
-	const stakeholderFeedback = $derived(
-		feedback &&
-			(feedback.action === 'addStakeholder' || feedback.action === 'removeStakeholder') &&
-			(!feedback.dealId || feedback.dealId === dealId)
-			? feedback
-			: null
-	);
-
 	$effect(() => {
 		// Reset selection if the previously chosen contact was just added.
 		if (selectedContactId && !availableContacts.some((c) => String(c.id) === selectedContactId)) {
@@ -78,9 +65,8 @@
 	});
 
 	$effect(() => {
-		// Clear client error when switching deals.
+		// Reset form fields when switching deals.
 		void dealId;
-		clientError = '';
 		notes = '';
 		selectedRoleType = 'daily_operator';
 	});
@@ -106,35 +92,6 @@
 		</div>
 		<Badge tone="neutral">{stakeholders.length} terpetakan</Badge>
 	</div>
-
-	{#if stakeholderFeedback?.message}
-		<div
-			role={stakeholderFeedback.ok ? 'status' : 'alert'}
-			class={[
-				'mt-3.5 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-sm',
-				stakeholderFeedback.ok
-					? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-					: 'border-rose-200 bg-rose-50 text-rose-700'
-			].join(' ')}
-		>
-			{#if stakeholderFeedback.ok}
-				<CheckCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			{:else}
-				<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			{/if}
-			<span>{stakeholderFeedback.message}</span>
-		</div>
-	{/if}
-
-	{#if clientError}
-		<div
-			role="alert"
-			class="mt-3.5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
-		>
-			<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{clientError}</span>
-		</div>
-	{/if}
 
 	{#if stakeholders.length === 0}
 		<p
@@ -182,9 +139,10 @@
 							action="?/removeStakeholder"
 							use:enhance={() => {
 								removingId = s.id;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update({ reset: false });
 									removingId = null;
+									toastActionResult(result, { errorFallback: 'Gagal menghapus stakeholder.' });
 								};
 							}}
 						>
@@ -226,15 +184,15 @@
 					action="?/addStakeholder"
 					class="space-y-3"
 					use:enhance={({ cancel }) => {
-						clientError = '';
 						if (!selectedContactId) {
-							clientError = 'Pilih kontak klien sebelum menambahkan stakeholder.';
+							notify.error('Pilih kontak klien sebelum menambahkan stakeholder.');
 							cancel();
 							return;
 						}
 						adding = true;
 						return async ({ result, update }) => {
 							await update({ reset: false });
+							toastActionResult(result, { errorFallback: 'Gagal menambahkan stakeholder.' });
 							if (result.type === 'success') {
 								selectedContactId = '';
 								notes = '';

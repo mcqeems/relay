@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { ArrowRight, CircleNotch, WarningCircle } from 'phosphor-svelte';
+	import { ArrowRight, CircleNotch } from 'phosphor-svelte';
 	import AuthShell from '#lib/components/layout/AuthShell.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import PasswordInput from '#lib/components/ui/PasswordInput.svelte';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	type LoginFormState = { email?: string; message?: string } | null;
 
@@ -18,22 +19,16 @@
 	title="Selamat datang kembali"
 	subtitle="Masuk ke ruang kerja RELAY untuk melanjutkan alur handoff tim Anda."
 >
-	{#if form?.message}
-		<div
-			role="alert"
-			class="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-		>
-			<WarningCircle class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{form.message}</span>
-		</div>
-	{/if}
-
 	<form
 		method="post"
 		class="space-y-4"
 		use:enhance={() => {
 			submitting = true;
 			return async ({ result, update }) => {
+				toastActionResult(result, {
+					redirectMessage: 'Berhasil masuk ke RELAY.',
+					errorFallback: 'Email atau kata sandi salah.'
+				});
 				await update({ reset: result.type !== 'failure' });
 				submitting = false;
 			};

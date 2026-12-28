@@ -7,7 +7,6 @@
 		BuildingsIcon,
 		CalendarCheckIcon,
 		CheckCircleIcon,
-		CheckIcon,
 		CircleNotchIcon,
 		CopyIcon,
 		FloppyDiskIcon,
@@ -16,7 +15,6 @@
 		PaperPlaneTiltIcon,
 		ShieldCheckIcon,
 		UserCircleIcon,
-		WarningCircleIcon,
 		WarningIcon
 	} from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
@@ -26,11 +24,11 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, formatIdr, roleLabels } from '#lib/format.ts';
+	import { notify, toastActionResult } from '#lib/toast.ts';
 	import StakeholdersSection from './StakeholdersSection.svelte';
 	import {
 		handoffStatusMeta,
 		type HandoffAccountManager,
-		type HandoffActionFeedback,
 		type HandoffPackage,
 		type HandoffQueueItem
 	} from './types.ts';
@@ -43,8 +41,7 @@
 		currentUserId,
 		canSubmit,
 		canReview,
-		handoffReviewHours,
-		feedback
+		handoffReviewHours
 	}: {
 		open?: boolean;
 		item: HandoffQueueItem | null;
@@ -54,7 +51,6 @@
 		canSubmit: boolean;
 		canReview: boolean;
 		handoffReviewHours: number;
-		feedback: HandoffActionFeedback;
 	} = $props();
 
 	let packageId = $state('');
@@ -68,11 +64,6 @@
 	let pendingBriefAction = $state<'saveBrief' | 'submitBrief' | null>(null);
 	let approving = $state(false);
 	let requestingClarification = $state(false);
-	let briefClientErrors = $state<Record<string, string>>({});
-	let reviewClientError = $state('');
-	let clarifyClientError = $state('');
-	let copiedPortal = $state(false);
-	let copyTimer: ReturnType<typeof setTimeout> | null = null;
 	let lastSyncKey = '';
 
 	const packageItems = $derived<SelectItem[]>(
@@ -107,33 +98,7 @@
 		Boolean(item && canReview && item.status === 'submitted' && item.briefId !== null)
 	);
 
-	const briefFeedback = $derived(
-		item &&
-			feedback &&
-			(feedback.action === 'saveBrief' ||
-				feedback.action === 'submitBrief' ||
-				feedback.action === 'approveBrief' ||
-				feedback.action === 'requestClarification') &&
-			(!feedback.dealId || feedback.dealId === item.dealId)
-			? feedback
-			: null
-	);
-
-	const activeAccountId = $derived(
-		item?.accountId ??
-			(briefFeedback?.action === 'approveBrief' && briefFeedback.ok
-				? (briefFeedback.accountId ?? null)
-				: null)
-	);
-
-	const activePortalToken = $derived(
-		item?.portalToken ??
-			(briefFeedback?.action === 'approveBrief' && briefFeedback.ok
-				? (briefFeedback.portalToken ?? null)
-				: null)
-	);
-
-	const portalPath = $derived(activePortalToken ? `/portal/${activePortalToken}` : '');
+	const portalPath = $derived(item?.portalToken ? `/portal/${item.portalToken}` : '');
 	const portalFullUrl = $derived(portalPath ? `${page.url.origin}${portalPath}` : '');
 
 	$effect(() => {
@@ -151,10 +116,6 @@
 			constraintsNotes = item.constraintsNotes;
 			accountManagerId = defaultAmId;
 			clarificationReasonInput = '';
-			briefClientErrors = {};
-			reviewClientError = '';
-			clarifyClientError = '';
-			copiedPortal = false;
 		}
 	});
 
@@ -162,18 +123,10 @@
 		if (!portalFullUrl) return;
 		try {
 			await navigator.clipboard.writeText(portalFullUrl);
-			copiedPortal = true;
-			if (copyTimer) clearTimeout(copyTimer);
-			copyTimer = setTimeout(() => {
-				copiedPortal = false;
-			}, 2500);
+			notify.success('Tautan portal klien berhasil disalin.');
 		} catch {
-			copiedPortal = false;
+			notify.error('Gagal menyalin tautan portal klien.');
 		}
-	}
-
-	function getFieldError(field: string): string | undefined {
-		return briefClientErrors[field] ?? briefFeedback?.fieldErrors?.[field];
 	}
 </script>
 
@@ -282,28 +235,8 @@
 				</div>
 			{/if}
 
-			<!-- Inline action feedback alert -->
-			{#if briefFeedback?.message}
-				<div
-					role={briefFeedback.ok ? 'status' : 'alert'}
-					class={[
-						'flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm',
-						briefFeedback.ok
-							? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-							: 'border-rose-200 bg-rose-50 text-rose-700'
-					].join(' ')}
-				>
-					{#if briefFeedback.ok}
-						<CheckCircleIcon class="mt-0.5 size-5 shrink-0" weight="fill" aria-hidden="true" />
-					{:else}
-						<WarningCircleIcon class="mt-0.5 size-5 shrink-0" weight="fill" aria-hidden="true" />
-					{/if}
-					<span>{briefFeedback.message}</span>
-				</div>
-			{/if}
-
 			<!-- Activated client account & portal link (approved state) -->
-			{#if (item.status === 'approved' || (briefFeedback?.action === 'approveBrief' && briefFeedback.ok)) && activeAccountId !== null}
+			{#if item.status === 'approved' && item.accountId !== null}
 				<div
 					role="status"
 					class="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-emerald-950"
@@ -326,7 +259,7 @@
 							</div>
 						</div>
 						<a
-							href="/app/accounts/{activeAccountId}"
+							href="/app/accounts/{item.accountId}"
 							class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
 						>
 							<span>Buka Ruang Kerja Akun</span>
@@ -352,15 +285,10 @@
 									onclick={copyPortalUrl}
 									class="min-h-8 px-3 text-xs"
 								>
-									{#if copiedPortal}
-										<CheckIcon class="size-3.5 text-emerald-600" weight="bold" aria-hidden="true" />
-										<span>Tersalin</span>
-									{:else}
-										<CopyIcon class="size-3.5" aria-hidden="true" />
-										<span>Salin</span>
-									{/if}
+									<CopyIcon class="size-3.5" aria-hidden="true" />
+									<span>Salin</span>
 								</Button>
-								{#if item.portalEnabled || briefFeedback?.action === 'approveBrief'}
+								{#if item.portalEnabled}
 									<a
 										href={portalPath}
 										target="_blank"
@@ -386,27 +314,36 @@
 					use:enhance={({ submitter, cancel }) => {
 						const formAction = submitter?.getAttribute('formaction') ?? '';
 						const isSubmit = formAction.includes('submitBrief');
-						briefClientErrors = {};
 
 						if (isSubmit) {
-							const errors: Record<string, string> = {};
+							if (!packageId && !promisedDeliverables.trim()) {
+								notify.error(
+									'Lengkapi paket layanan dan deliverables wajib sebelum mengajukan review.'
+								);
+								cancel();
+								return;
+							}
 							if (!packageId) {
-								errors.packageId = 'Pilih paket layanan sebelum mengajukan review.';
+								notify.error('Pilih paket layanan sebelum mengajukan review.');
+								cancel();
+								return;
 							}
 							if (!promisedDeliverables.trim()) {
-								errors.promisedDeliverables = 'Deliverables yang dijanjikan wajib diisi.';
-							}
-							if (Object.keys(errors).length > 0) {
-								briefClientErrors = errors;
+								notify.error('Deliverables yang dijanjikan wajib diisi.');
 								cancel();
 								return;
 							}
 						}
 
 						pendingBriefAction = isSubmit ? 'submitBrief' : 'saveBrief';
-						return async ({ update }) => {
+						return async ({ result, update }) => {
 							await update({ reset: false });
 							pendingBriefAction = null;
+							toastActionResult(result, {
+								errorFallback: isSubmit
+									? 'Gagal mengajukan handoff brief.'
+									: 'Gagal menyimpan draf handoff brief.'
+							});
 						};
 					}}
 				>
@@ -433,11 +370,6 @@
 							bind:value={packageId}
 							placeholder="Pilih paket layanan"
 						/>
-						{#if getFieldError('packageId')}
-							<p role="alert" class="text-xs font-medium text-rose-600">
-								{getFieldError('packageId')}
-							</p>
-						{/if}
 					</div>
 
 					<div class="space-y-1.5">
@@ -451,14 +383,8 @@
 							rows={4}
 							required
 							maxlength={5000}
-							aria-invalid={getFieldError('promisedDeliverables') ? 'true' : undefined}
 							placeholder="Rinci seluruh output, ruang lingkup, integrasi, dan ekspektasi utama yang disepakati dengan klien..."
 						/>
-						{#if getFieldError('promisedDeliverables')}
-							<p role="alert" class="text-xs font-medium text-rose-600">
-								{getFieldError('promisedDeliverables')}
-							</p>
-						{/if}
 					</div>
 
 					<div class="grid gap-4 sm:grid-cols-2">
@@ -498,14 +424,13 @@
 						/>
 					</div>
 
-					<div
-						class="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4"
-					>
+					<div class="flex flex-wrap gap-2.5 border-slate-100">
 						<Button
 							type="submit"
 							variant="outline"
 							formnovalidate
 							disabled={pendingBriefAction !== null}
+							class="flex-1"
 						>
 							{#if pendingBriefAction === 'saveBrief'}
 								<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
@@ -520,6 +445,7 @@
 							variant="blue"
 							formaction="?/submitBrief"
 							disabled={pendingBriefAction !== null}
+							class="flex-1"
 						>
 							{#if pendingBriefAction === 'submitBrief'}
 								<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
@@ -652,16 +578,22 @@
 							action="?/approveBrief"
 							class="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200/90 bg-white p-4"
 							use:enhance={({ cancel }) => {
-								reviewClientError = '';
 								if (!accountManagerId) {
-									reviewClientError = 'Pilih Account Manager penanggung jawab.';
+									notify.error('Pilih Account Manager penanggung jawab.');
 									cancel();
 									return;
 								}
 								approving = true;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update({ reset: false });
 									approving = false;
+									toastActionResult(result, {
+										errorFallback: 'Gagal menyetujui handoff brief.',
+										action: (d) =>
+											typeof d.accountId === 'number'
+												? { label: 'Buka Akun', href: `/app/accounts/${d.accountId}` }
+												: null
+									});
 								};
 							}}
 						>
@@ -683,11 +615,6 @@
 										required
 									/>
 								</div>
-								{#if reviewClientError || briefFeedback?.fieldErrors?.accountManagerId}
-									<p role="alert" class="text-xs font-medium text-rose-600">
-										{reviewClientError || briefFeedback?.fieldErrors?.accountManagerId}
-									</p>
-								{/if}
 								<p class="text-xs leading-relaxed text-slate-500">
 									Otomatis membuat akun klien, tugas onboarding dari template paket, kontrak awal 6
 									bulan, dan tautan portal klien.
@@ -705,7 +632,7 @@
 									<span>Mengaktifkan...</span>
 								{:else}
 									<CheckCircleIcon class="size-4" weight="bold" aria-hidden="true" />
-									<span>Terima & Aktifkan Akun</span>
+									<span>Terima</span>
 								{/if}
 							</Button>
 						</form>
@@ -716,15 +643,17 @@
 							action="?/requestClarification"
 							class="flex flex-col justify-between gap-3 rounded-xl border border-amber-200/90 bg-white p-4"
 							use:enhance={({ cancel }) => {
-								clarifyClientError = '';
 								if (!clarificationReasonInput.trim()) {
-									clarifyClientError = 'Alasan klarifikasi wajib diisi.';
+									notify.error('Alasan klarifikasi wajib diisi.');
 									cancel();
 									return;
 								}
 								requestingClarification = true;
 								return async ({ result, update }) => {
 									await update({ reset: false });
+									toastActionResult(result, {
+										errorFallback: 'Gagal mengirim permintaan klarifikasi.'
+									});
 									if (result.type === 'success') {
 										clarificationReasonInput = '';
 									}
@@ -750,17 +679,9 @@
 										rows={3}
 										required
 										maxlength={2000}
-										aria-invalid={clarifyClientError || briefFeedback?.fieldErrors?.reason
-											? 'true'
-											: undefined}
 										placeholder="Sebutkan detail yang kurang jelas, misalnya scope integrasi atau kontak teknis..."
 									/>
 								</div>
-								{#if clarifyClientError || briefFeedback?.fieldErrors?.reason}
-									<p role="alert" class="text-xs font-medium text-rose-600">
-										{clarifyClientError || briefFeedback?.fieldErrors?.reason}
-									</p>
-								{/if}
 							</div>
 
 							<Button
@@ -789,7 +710,6 @@
 				contacts={item.contacts}
 				stakeholders={item.stakeholders}
 				canEdit={canEditStakeholders}
-				{feedback}
 			/>
 		</div>
 	{/if}

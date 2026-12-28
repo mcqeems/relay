@@ -12,7 +12,6 @@
 		BriefcaseIcon,
 		CalendarBlankIcon,
 		CaretDownIcon,
-		CheckCircleIcon,
 		CircleNotchIcon,
 		CrownSimpleIcon,
 		DotsSixVerticalIcon,
@@ -32,9 +31,7 @@
 		ShieldCheckIcon,
 		SparkleIcon,
 		TrashIcon,
-		UserPlusIcon,
-		WarningCircleIcon,
-		XIcon
+		UserPlusIcon
 	} from 'phosphor-svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
@@ -53,6 +50,7 @@
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, formatIdr, formatIdrCompact, safeExternalHref } from '#lib/format.ts';
+	import { notify, toastActionResult } from '#lib/toast.ts';
 	import DealFormDialog from './DealFormDialog.svelte';
 	import MoveStageDialog from './MoveStageDialog.svelte';
 	import QuotesDialog from './QuotesDialog.svelte';
@@ -114,8 +112,7 @@
 		packages,
 		users,
 		contacts,
-		deals,
-		form
+		deals
 	}: {
 		currentUserId: string;
 		canEdit: boolean;
@@ -126,7 +123,6 @@
 		users: PipelineUserRow[];
 		contacts: ContactRow[];
 		deals: PipelineDealRow[];
-		form: PipelineActionData | null;
 	} = $props();
 
 	let activeTab = $state('deals');
@@ -134,12 +130,6 @@
 	let dealFilter = $state<DealFilter>('all');
 	let dealSearch = $state('');
 	let expandedClosedCols = $state<Record<number, boolean>>({});
-
-	// Feedback banner
-	let banner = $state<{ kind: 'success' | 'error'; message: string; locked?: boolean } | null>(
-		null
-	);
-	let lastHandledForm: PipelineActionData | null = null;
 
 	// Drag-and-drop & optimistic stage state
 	let optimisticStageByDeal = $state<Record<number, number>>({});
@@ -159,15 +149,6 @@
 	let quotesDealId = $state<number | null>(null);
 	let pendingTargetStageId = $state<number | null>(null);
 
-	let gateDialogOpen = $state(false);
-	let gateBlockedInfo = $state<{
-		dealId: number;
-		targetStageId: number;
-		dealTitle: string;
-		targetStageName: string;
-		message: string;
-	} | null>(null);
-
 	// Edit Org dialog
 	let editOrgOpen = $state(false);
 	let orgName = $state('');
@@ -175,7 +156,6 @@
 	let orgWebsite = $state('');
 	let orgNotes = $state('');
 	let savingOrg = $state(false);
-	let orgError = $state<string | null>(null);
 
 	// Add Contact dialog
 	let contactOpen = $state(false);
@@ -185,13 +165,11 @@
 	let contactPhone = $state('');
 	let isDecisionMaker = $state(false);
 	let creatingContact = $state(false);
-	let contactError = $state<string | null>(null);
 
 	// Delete Contact dialog
 	let deleteContactTarget = $state<ContactRow | null>(null);
 	let deleteContactOpen = $state(false);
 	let deletingContact = $state(false);
-	let deleteContactError = $state<string | null>(null);
 
 	const stageById = $derived(new Map(stages.map((s) => [s.id, s])));
 	const orgAsList = $derived<OrganizationRow[]>([org]);
@@ -293,30 +271,6 @@
 		activeListDeals.length === 0 || dealFilter === 'won' || dealFilter === 'lost'
 	);
 
-	$effect(() => {
-		if (!form || form === lastHandledForm) return;
-		lastHandledForm = form;
-
-		if (form.gateBlocked && form.dealId && form.targetStageId) {
-			openGateDialog(
-				form.dealId,
-				form.targetStageId,
-				form.dealTitle,
-				form.targetStageName,
-				form.message
-			);
-			return;
-		}
-
-		if (form.message) {
-			banner = {
-				kind: form.ok === false ? 'error' : 'success',
-				message: form.message,
-				locked: form.locked
-			};
-		}
-	});
-
 	function openCreateDeal() {
 		dealDialogMode = 'create';
 		selectedDealId = null;
@@ -340,33 +294,6 @@
 		quotesDialogOpen = true;
 	}
 
-	function openGateDialog(
-		dealId: number,
-		targetStageId: number,
-		dealTitle?: string,
-		targetStageName?: string,
-		message?: string
-	) {
-		const matchedDeal = deals.find((d) => d.id === dealId);
-		const matchedStage = stageById.get(targetStageId);
-		gateBlockedInfo = {
-			dealId,
-			targetStageId,
-			dealTitle: dealTitle ?? matchedDeal?.title ?? 'Deal',
-			targetStageName: targetStageName ?? matchedStage?.name ?? 'tahap tujuan',
-			message: message ?? 'Deal belum memiliki proposal/penawaran sehingga belum dapat dipindahkan.'
-		};
-		gateDialogOpen = true;
-		banner = null;
-	}
-
-	function proceedFromGateToQuotes() {
-		if (!gateBlockedInfo) return;
-		const { dealId, targetStageId } = gateBlockedInfo;
-		gateDialogOpen = false;
-		openQuotes(dealId, targetStageId);
-	}
-
 	function clearOptimisticStage(dealId: number) {
 		const next = { ...optimisticStageByDeal };
 		delete next[dealId];
@@ -379,7 +306,6 @@
 
 		optimisticStageByDeal = { ...optimisticStageByDeal, [dealId]: targetStageId };
 		movingDealId = dealId;
-		banner = null;
 
 		try {
 			const fd = new FormData();
@@ -398,32 +324,33 @@
 			if (result.type === 'success') {
 				await invalidateAll();
 				clearOptimisticStage(dealId);
-				if (actionData?.message) {
-					banner = { kind: 'success', message: actionData.message, locked: actionData.locked };
-				}
+				toastActionResult(result, {
+					successFallback: 'Tahap deal berhasil diperbarui.',
+					action: (d) => (d.locked ? { label: 'Buka Handoff Gate', href: '/app/handoff' } : null)
+				});
 			} else if (result.type === 'failure') {
 				clearOptimisticStage(dealId);
 				if (actionData?.gateBlocked && actionData.dealId && actionData.targetStageId) {
-					openGateDialog(
-						actionData.dealId,
-						actionData.targetStageId,
-						actionData.dealTitle,
-						actionData.targetStageName,
-						actionData.message
+					const blockedDealId = actionData.dealId;
+					const blockedTargetStageId = actionData.targetStageId;
+					notify.warning(
+						actionData.message ??
+							'Deal belum memiliki proposal/penawaran sehingga belum dapat dipindahkan.',
+						{
+							actionLabel: 'Tambah Penawaran',
+							onAction: () => openQuotes(blockedDealId, blockedTargetStageId)
+						}
 					);
 				} else {
-					banner = {
-						kind: 'error',
-						message: actionData?.message ?? 'Gagal memindahkan tahap deal.'
-					};
+					toastActionResult(result, { errorFallback: 'Gagal memindahkan tahap deal.' });
 				}
 			} else {
 				clearOptimisticStage(dealId);
-				banner = { kind: 'error', message: 'Terjadi kendala saat memindahkan tahap deal.' };
+				notify.error('Terjadi kendala saat memindahkan tahap deal.');
 			}
 		} catch {
 			clearOptimisticStage(dealId);
-			banner = { kind: 'error', message: 'Koneksi gagal. Silakan coba lagi.' };
+			notify.error('Koneksi gagal. Silakan coba lagi.');
 		} finally {
 			movingDealId = null;
 		}
@@ -472,7 +399,6 @@
 	}
 
 	function openEditOrgDialog() {
-		orgError = null;
 		orgName = org.name;
 		orgSector = org.sector ?? '';
 		orgWebsite = org.website ?? '';
@@ -481,7 +407,6 @@
 	}
 
 	function openContactDialog() {
-		contactError = null;
 		contactName = '';
 		contactTitle = '';
 		contactEmail = '';
@@ -491,16 +416,8 @@
 	}
 
 	function openDeleteContactDialog(person: ContactRow) {
-		deleteContactError = null;
 		deleteContactTarget = person;
 		deleteContactOpen = true;
-	}
-
-	function getStageAccentClass(stage: PipelineStageRow): string {
-		if (stage.isClosedWon) return 'border-t-4 border-t-emerald-500';
-		if (stage.isClosedLost) return 'border-t-4 border-t-slate-400';
-		if (stage.requiresQuote) return 'border-t-4 border-t-brand-blue';
-		return 'border-t-4 border-t-brand-teal';
 	}
 
 	function stageBadgeTone(stage: PipelineStageRow | undefined): BadgeTone {
@@ -615,58 +532,8 @@
 		</div>
 	{/if}
 
-	{#if banner}
-		<div
-			role={banner.kind === 'error' ? 'alert' : 'status'}
-			class={[
-				'flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm',
-				banner.kind === 'error'
-					? 'border-rose-200 bg-rose-50 text-rose-800'
-					: 'border-emerald-200 bg-emerald-50 text-emerald-900'
-			].join(' ')}
-		>
-			<div class="flex items-start gap-2.5">
-				{#if banner.kind === 'error'}
-					<WarningCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-rose-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-				{:else}
-					<CheckCircleIcon
-						class="mt-0.5 size-4 shrink-0 text-emerald-600"
-						weight="fill"
-						aria-hidden="true"
-					/>
-				{/if}
-				<span>{banner.message}</span>
-			</div>
-
-			<div class="flex items-center gap-2">
-				{#if banner.kind === 'success' && banner.locked}
-					<a
-						href="/app/handoff"
-						class="inline-flex min-h-8 items-center gap-1 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
-					>
-						<span>Buka Handoff Gate</span>
-						<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
-					</a>
-				{/if}
-				<button
-					type="button"
-					onclick={() => (banner = null)}
-					aria-label="Tutup pemberitahuan"
-					class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-current opacity-70 hover:opacity-100"
-				>
-					<XIcon class="size-3.5" weight="bold" aria-hidden="true" />
-				</button>
-			</div>
-		</div>
-	{/if}
-
 	<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 		<KpiCard
-			accent
 			label="Pipeline Terbuka"
 			value={formatIdrCompact(orgStats.openValueIdr)}
 			hint={`${orgStats.openCount} deal aktif`}
@@ -915,7 +782,7 @@
 								/>
 							</summary>
 
-							<div class="overflow-x-auto border-t border-slate-100">
+							<div class="overflow-x-auto">
 								<table class="w-full border-collapse text-left text-sm">
 									<tbody class="divide-y divide-slate-100">
 										{#each completedListDeals as item (item.id)}
@@ -1008,11 +875,10 @@
 								'flex flex-col rounded-2xl border transition-all duration-150',
 								isDropTarget
 									? 'border-brand-blue bg-blue-50/50 ring-2 ring-brand-blue/35'
-									: 'border-slate-200/80 bg-slate-100/70',
-								getStageAccentClass(stage)
+									: 'border-slate-200/80 bg-slate-100/70'
 							].join(' ')}
 						>
-							<header class="border-b border-slate-200/80 bg-white/85 px-3.5 py-3">
+							<header class="rounded-t-2xl border-b border-slate-200/80 bg-white/85 px-3.5 py-3">
 								<div class="flex items-start justify-between gap-2">
 									<div class="min-w-0">
 										<h2 class="truncate text-sm font-extrabold text-brand-slate">{stage.name}</h2>
@@ -1341,67 +1207,11 @@
 />
 
 <Dialog
-	bind:open={gateDialogOpen}
-	title="Gerbang Tahap: Penawaran Wajib"
-	description={gateBlockedInfo
-		? `Deal "${gateBlockedInfo.dealTitle}" belum dapat masuk ke tahap "${gateBlockedInfo.targetStageName}".`
-		: undefined}
-	maxWidth="md"
->
-	{#if gateBlockedInfo}
-		<div class="space-y-4">
-			<div
-				role="alert"
-				class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-950"
-			>
-				<ShieldCheckIcon
-					class="mt-0.5 size-5 shrink-0 text-amber-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-				<div class="space-y-1">
-					<p class="font-bold">Aturan Validasi Tahap</p>
-					<p class="leading-relaxed text-amber-900">{gateBlockedInfo.message}</p>
-				</div>
-			</div>
-
-			<p class="text-xs leading-relaxed text-slate-600">
-				Tambahkan minimal satu proposal atau penawaran melalui dialog Penawaran. Setelah tersimpan,
-				Anda dapat langsung memindahkan deal ke tahap <strong>
-					{gateBlockedInfo.targetStageName}
-				</strong>.
-			</p>
-		</div>
-	{/if}
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (gateDialogOpen = false)}>
-			Tutup
-		</Button>
-		<Button type="button" variant="blue" size="sm" onclick={proceedFromGateToQuotes}>
-			<FileTextIcon class="size-4" aria-hidden="true" />
-			<span>Tambah Penawaran</span>
-			<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
-		</Button>
-	{/snippet}
-</Dialog>
-
-<Dialog
 	bind:open={editOrgOpen}
 	title="Ubah Profil Organisasi"
 	description="Perbarui informasi dasar organisasi ini."
 	maxWidth="md"
 >
-	{#if orgError}
-		<div
-			role="alert"
-			class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-		>
-			<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{orgError}</span>
-		</div>
-	{/if}
-
 	<form
 		id="edit-org-form"
 		method="post"
@@ -1409,15 +1219,12 @@
 		class="space-y-4"
 		use:enhance={() => {
 			savingOrg = true;
-			orgError = null;
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				savingOrg = false;
+				toastActionResult(result, { errorFallback: 'Gagal memperbarui organisasi.' });
 				if (result.type === 'success') {
 					editOrgOpen = false;
-				} else if (result.type === 'failure') {
-					const data = result.data as { message?: string } | undefined;
-					orgError = data?.message ?? 'Gagal memperbarui organisasi.';
 				}
 			};
 		}}
@@ -1472,16 +1279,6 @@
 	description={`Tambahkan kontak baru untuk ${org.name}.`}
 	maxWidth="md"
 >
-	{#if contactError}
-		<div
-			role="alert"
-			class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-		>
-			<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{contactError}</span>
-		</div>
-	{/if}
-
 	<form
 		id="org-contact-form"
 		method="post"
@@ -1489,15 +1286,12 @@
 		class="space-y-4"
 		use:enhance={() => {
 			creatingContact = true;
-			contactError = null;
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				creatingContact = false;
+				toastActionResult(result, { errorFallback: 'Gagal menambahkan kontak.' });
 				if (result.type === 'success') {
 					contactOpen = false;
-				} else if (result.type === 'failure') {
-					const data = result.data as { message?: string } | undefined;
-					contactError = data?.message ?? 'Gagal menambahkan kontak.';
 				}
 			};
 		}}
@@ -1590,15 +1384,6 @@
 	maxWidth="sm"
 >
 	{#if deleteContactTarget}
-		{#if deleteContactError}
-			<div
-				role="alert"
-				class="mb-3 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-			>
-				<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-				<span>{deleteContactError}</span>
-			</div>
-		{/if}
 		<p class="text-sm text-slate-700">
 			Yakin ingin menghapus kontak <strong>{deleteContactTarget.name}</strong>?
 		</p>
@@ -1608,16 +1393,13 @@
 			action="?/deleteContact"
 			use:enhance={() => {
 				deletingContact = true;
-				deleteContactError = null;
 				return async ({ result, update }) => {
 					await update({ reset: false });
 					deletingContact = false;
+					toastActionResult(result, { errorFallback: 'Gagal menghapus kontak.' });
 					if (result.type === 'success') {
 						deleteContactOpen = false;
 						deleteContactTarget = null;
-					} else if (result.type === 'failure') {
-						const data = result.data as { message?: string } | undefined;
-						deleteContactError = data?.message ?? 'Gagal menghapus kontak.';
 					}
 				};
 			}}

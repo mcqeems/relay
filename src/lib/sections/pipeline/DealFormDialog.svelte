@@ -15,6 +15,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { formatDateId, formatIdr } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 	import type {
 		HandoffStatus,
 		OrganizationRow,
@@ -69,7 +70,6 @@
 	let submitting = $state(false);
 	let deleting = $state(false);
 	let confirmDelete = $state(false);
-	let localError = $state<string | null>(null);
 
 	const isLocked = $derived(mode === 'edit' && Boolean(deal?.isLocked));
 	const isReadOnly = $derived(!canEdit || isLocked);
@@ -109,7 +109,6 @@
 
 	$effect(() => {
 		if (!open) return;
-		localError = null;
 		confirmDelete = false;
 		deleting = false;
 
@@ -216,16 +215,6 @@
 		</div>
 	{/if}
 
-	{#if localError}
-		<div
-			role="alert"
-			class="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700"
-		>
-			<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-			<span>{localError}</span>
-		</div>
-	{/if}
-
 	{#if mode === 'create' && !lockedOrganization && orgs.length === 0}
 		<div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
 			Belum ada organisasi terdaftar. Tambahkan organisasi terlebih dahulu sebelum membuat deal.
@@ -238,16 +227,22 @@
 			class="space-y-4"
 			use:enhance={() => {
 				submitting = true;
-				localError = null;
 				return async ({ result, update }) => {
 					await update({ reset: false });
 					submitting = false;
+					toastActionResult(result, {
+						errorFallback: 'Gagal menyimpan data deal.',
+						action:
+							mode === 'create' && !lockedOrganization
+								? (d) =>
+										typeof d.organizationId === 'number'
+											? { label: 'Buka Pipeline', href: `/app/pipeline/${d.organizationId}` }
+											: null
+								: undefined
+					});
 					if (result.type === 'success') {
 						open = false;
 						onSaved?.();
-					} else if (result.type === 'failure') {
-						const data = result.data as { message?: string } | undefined;
-						localError = data?.message ?? 'Gagal menyimpan data deal.';
 					}
 				};
 			}}
@@ -441,16 +436,13 @@
 						class="flex flex-wrap items-center justify-between gap-3"
 						use:enhance={() => {
 							deleting = true;
-							localError = null;
 							return async ({ result, update }) => {
 								await update({ reset: false });
 								deleting = false;
+								toastActionResult(result, { errorFallback: 'Gagal menghapus deal.' });
 								if (result.type === 'success') {
 									open = false;
 									onSaved?.();
-								} else if (result.type === 'failure') {
-									const data = result.data as { message?: string } | undefined;
-									localError = data?.message ?? 'Gagal menghapus deal.';
 								}
 							};
 						}}

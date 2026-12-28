@@ -31,6 +31,7 @@
 	import Separator from '#lib/components/ui/Separator.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { formatDateId, safeExternalHref } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	type AccountStatus = 'onboarding' | 'blocked_by_client' | 'active';
 	type TaskStatus = 'pending' | 'in_progress' | 'submitted' | 'approved';
@@ -69,14 +70,6 @@
 		};
 	};
 
-	type PortalFormState = {
-		success: boolean;
-		taskId: number | null;
-		message: string;
-		submittedUrl?: string;
-		submittedText?: string;
-	} | null;
-
 	const accountStatusMeta: Record<AccountStatus, { label: string; tone: BadgeTone }> = {
 		onboarding: { label: 'Sedang Berjalan', tone: 'blue' },
 		blocked_by_client: { label: 'Menunggu Tindakan Anda', tone: 'red' },
@@ -90,7 +83,7 @@
 		none: { label: 'Konfirmasi', tone: 'neutral' }
 	};
 
-	let { data, form }: { data: PortalData; form: PortalFormState } = $props();
+	let { data }: { data: PortalData } = $props();
 
 	let submittingTaskId = $state<number | null>(null);
 	let editingTaskIds = $state<Record<number, boolean>>({});
@@ -135,7 +128,6 @@
 
 	function isEditing(task: PortalTask): boolean {
 		if (task.status === 'approved') return false;
-		if (form && !form.success && form.taskId === task.id) return true;
 		return Boolean(editingTaskIds[task.id]);
 	}
 
@@ -145,25 +137,6 @@
 
 	function setEditing(taskId: number, editing: boolean) {
 		editingTaskIds = { ...editingTaskIds, [taskId]: editing };
-	}
-
-	function getInitialUrl(task: PortalTask): string {
-		if (form && !form.success && form.taskId === task.id && typeof form.submittedUrl === 'string') {
-			return form.submittedUrl;
-		}
-		return task.submittedUrl ?? '';
-	}
-
-	function getInitialText(task: PortalTask): string {
-		if (
-			form &&
-			!form.success &&
-			form.taskId === task.id &&
-			typeof form.submittedText === 'string'
-		) {
-			return form.submittedText;
-		}
-		return task.submittedText ?? '';
 	}
 </script>
 
@@ -330,16 +303,6 @@
 			</div>
 		{/if}
 
-		{#if form && !form.success && form.taskId === null && form.message}
-			<div
-				role="alert"
-				class="mt-6 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-			>
-				<WarningCircleIcon class="mt-0.5 size-4 shrink-0" weight="fill" aria-hidden="true" />
-				<span>{form.message}</span>
-			</div>
-		{/if}
-
 		<section aria-labelledby="client-tasks-heading" class="mt-8">
 			<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 				<div class="flex items-center gap-2.5">
@@ -374,10 +337,6 @@
 						{@const taskStatus = getTaskStatusMeta(task)}
 						{@const reqMeta = requirementMeta[task.requirementType]}
 						{@const safeHref = safeExternalHref(task.submittedUrl)}
-						{@const taskError =
-							form && !form.success && form.taskId === task.id ? form.message : null}
-						{@const taskSuccess =
-							form && form.success && form.taskId === task.id ? form.message : null}
 						{@const isSubmitting = submittingTaskId === task.id}
 
 						<Card
@@ -445,20 +404,6 @@
 								</Badge>
 							</div>
 
-							{#if taskSuccess}
-								<div
-									role="status"
-									class="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
-								>
-									<CheckCircleIcon
-										class="mt-0.5 size-4 shrink-0"
-										weight="fill"
-										aria-hidden="true"
-									/>
-									<span>{taskSuccess}</span>
-								</div>
-							{/if}
-
 							{#if task.status === 'approved'}
 								<div
 									class="mt-4 space-y-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5 text-sm text-emerald-900"
@@ -524,6 +469,10 @@
 										submittingTaskId = task.id;
 										return async ({ result, update }) => {
 											await update({ reset: result.type === 'success' });
+											toastActionResult(result, {
+												successFallback: 'Kiriman berhasil disimpan.',
+												errorFallback: 'Gagal mengirim data tugas.'
+											});
 											if (result.type === 'success') {
 												setEditing(task.id, false);
 											}
@@ -533,21 +482,6 @@
 								>
 									<input type="hidden" name="taskId" value={task.id} />
 
-									{#if taskError}
-										<div
-											id="task-error-{task.id}"
-											role="alert"
-											class="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
-										>
-											<WarningCircleIcon
-												class="mt-0.5 size-4 shrink-0"
-												weight="fill"
-												aria-hidden="true"
-											/>
-											<span>{taskError}</span>
-										</div>
-									{/if}
-
 									{#if task.requirementType === 'link'}
 										<div class="space-y-1.5">
 											<Label for="url-{task.id}">Tautan Dokumen atau Aset</Label>
@@ -555,17 +489,14 @@
 												id="url-{task.id}"
 												name="submittedUrl"
 												type="url"
-												value={getInitialUrl(task)}
+												value={task.submittedUrl ?? ''}
 												placeholder="https://drive.google.com/... atau Figma / Notion"
 												maxlength={2048}
 												spellcheck="false"
 												autocorrect="off"
 												autocapitalize="none"
 												required
-												aria-invalid={taskError ? 'true' : undefined}
-												aria-describedby={taskError
-													? `task-error-${task.id}`
-													: `url-hint-${task.id}`}
+												aria-describedby="url-hint-{task.id}"
 											/>
 											<p id="url-hint-{task.id}" class="text-xs leading-relaxed text-slate-500">
 												Gunakan tautan Google Drive, Figma, Notion, atau sumber web lain dengan
@@ -583,7 +514,7 @@
 												name="submittedText"
 												rows={2}
 												maxlength={4000}
-												value={getInitialText(task)}
+												value={task.submittedText ?? ''}
 												placeholder="Tambahkan konteks atau panduan mengakses berkas jika diperlukan."
 											/>
 										</div>
@@ -595,13 +526,10 @@
 												name="submittedText"
 												rows={4}
 												maxlength={4000}
-												value={getInitialText(task)}
+												value={task.submittedText ?? ''}
 												placeholder="Tuliskan detail yang diperlukan oleh tim RELAY di sini..."
 												required
-												aria-invalid={taskError ? 'true' : undefined}
-												aria-describedby={taskError
-													? `task-error-${task.id}`
-													: `form-hint-${task.id}`}
+												aria-describedby="form-hint-{task.id}"
 											/>
 											<p id="form-hint-{task.id}" class="text-xs text-slate-500">
 												Maksimal 4.000 karakter. Hindari menuliskan kata sandi pribadi secara
@@ -625,7 +553,7 @@
 												name="submittedText"
 												type="text"
 												maxlength={4000}
-												value={getInitialText(task)}
+												value={task.submittedText ?? ''}
 												placeholder="Contoh: Disetujui oleh Budi Santoso"
 											/>
 										</div>
@@ -640,7 +568,7 @@
 												name="submittedText"
 												rows={2}
 												maxlength={4000}
-												value={getInitialText(task)}
+												value={task.submittedText ?? ''}
 												placeholder="Tambahkan catatan singkat jika diperlukan."
 											/>
 										</div>

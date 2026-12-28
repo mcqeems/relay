@@ -1,8 +1,8 @@
 <script lang="ts">
 	import ClientPortalSection from '#lib/sections/portal/ClientPortalSection.svelte';
-	import type { ActionData, PageData } from './$types';
+	import type { PageData } from './$types';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let { data }: { data: PageData } = $props();
 </script>
 
 <svelte:head>
@@ -10,4 +10,4 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<ClientPortalSection {data} {form} />
+<ClientPortalSection {data} />

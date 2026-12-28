@@ -4,7 +4,6 @@
 		ArrowSquareOutIcon,
 		ArrowsClockwiseIcon,
 		CheckCircleIcon,
-		CheckIcon,
 		ClipboardTextIcon,
 		ClockIcon,
 		CopyIcon,
@@ -16,7 +15,6 @@
 		PhoneIcon,
 		StarIcon,
 		UserCircleIcon,
-		WarningCircleIcon,
 		WarningIcon
 	} from 'phosphor-svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
@@ -29,6 +27,7 @@
 	import Progress, { type ProgressTone } from '#lib/components/ui/Progress.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { formatDateId, formatIdr, formatSlaRemaining, safeExternalHref } from '#lib/format.ts';
+	import { notify, toastActionResult } from '#lib/toast.ts';
 	import {
 		accountStatusLabels,
 		accountStatusTones,
@@ -36,7 +35,6 @@
 		healthStatusTones,
 		stakeholderRoleLabels,
 		type AccountRowData,
-		type ActionFeedback,
 		type BriefSummary,
 		type DealSummary,
 		type ManagerOption,
@@ -55,8 +53,7 @@
 		tasks,
 		stakeholders,
 		managers,
-		canEdit,
-		form
+		canEdit
 	}: {
 		account: AccountRowData;
 		organization: OrganizationSummary;
@@ -68,12 +65,7 @@
 		stakeholders: StakeholderRow[];
 		managers: ManagerOption[];
 		canEdit: boolean;
-		form: ActionFeedback;
 	} = $props();
-
-	let copied = $state(false);
-	let copyError = $state('');
-	let copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
 	let portalBusy = $state(false);
 	let rotateDialogOpen = $state(false);
@@ -84,7 +76,6 @@
 	let selectedStatus = $state<string>('onboarding');
 	let selectedManagerId = $state<string>('__none__');
 
-	const overviewFeedback = $derived(form?.scope === 'overview' ? form : null);
 	const approvedCount = $derived(tasks.filter((t) => t.status === 'approved').length);
 	const progressPct = $derived(
 		tasks.length > 0 ? Math.round((approvedCount / tasks.length) * 100) : 0
@@ -122,54 +113,16 @@
 	}
 
 	async function copyMagicLink() {
-		copyError = '';
 		try {
 			await navigator.clipboard.writeText(account.portalUrl);
-			copied = true;
-			if (copyTimeout) clearTimeout(copyTimeout);
-			copyTimeout = setTimeout(() => {
-				copied = false;
-			}, 2500);
+			notify.success('Tautan portal klien berhasil disalin ke clipboard.');
 		} catch {
-			copied = false;
-			copyError = 'Gagal menyalin otomatis. Salin tautan secara manual dari kolom di atas.';
+			notify.error('Gagal menyalin otomatis. Salin tautan secara manual dari kolom di atas.');
 		}
 	}
 </script>
 
 <div class="space-y-5">
-	{#if overviewFeedback?.message}
-		<div
-			role={overviewFeedback.ok ? 'status' : 'alert'}
-			class={[
-				'flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm',
-				overviewFeedback.ok
-					? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-					: 'border-rose-200 bg-rose-50 text-rose-800'
-			].join(' ')}
-		>
-			{#if overviewFeedback.ok}
-				<CheckCircleIcon
-					class="mt-0.5 size-4 shrink-0 text-emerald-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{:else}
-				<WarningCircleIcon
-					class="mt-0.5 size-4 shrink-0 text-rose-600"
-					weight="fill"
-					aria-hidden="true"
-				/>
-			{/if}
-			<div class="space-y-1">
-				<p class="font-medium">{overviewFeedback.message}</p>
-				{#if overviewFeedback.warning}
-					<p class="text-xs text-amber-800">{overviewFeedback.warning}</p>
-				{/if}
-			</div>
-		</div>
-	{/if}
-
 	<Card accent class="p-5 sm:p-6">
 		<div class="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
 			<div class="min-w-0 flex-1 space-y-4">
@@ -325,24 +278,10 @@
 						aria-label="Salin tautan portal klien"
 						class="shrink-0 px-3"
 					>
-						{#if copied}
-							<CheckIcon class="size-4 text-emerald-600" weight="bold" aria-hidden="true" />
-							<span class="text-emerald-700">Tersalin</span>
-						{:else}
-							<CopyIcon class="size-4" aria-hidden="true" />
-							<span>Salin</span>
-						{/if}
+						<CopyIcon class="size-4" aria-hidden="true" />
+						<span>Salin</span>
 					</Button>
 				</div>
-
-				{#if copied}
-					<p role="status" class="mt-1.5 text-xs font-medium text-emerald-700">
-						Tautan portal klien berhasil disalin ke clipboard.
-					</p>
-				{/if}
-				{#if copyError}
-					<p role="alert" class="mt-1.5 text-xs font-medium text-rose-700">{copyError}</p>
-				{/if}
 
 				<div class="mt-3 flex flex-wrap items-center gap-2">
 					<a
@@ -361,9 +300,12 @@
 							action="?/togglePortal"
 							use:enhance={() => {
 								portalBusy = true;
-								return async ({ update }) => {
+								return async ({ result, update }) => {
 									await update();
 									portalBusy = false;
+									toastActionResult(result, {
+										errorFallback: 'Gagal mengubah status portal klien.'
+									});
 								};
 							}}
 						>
@@ -548,6 +490,7 @@
 			return async ({ result, update }) => {
 				await update({ reset: false });
 				editBusy = false;
+				toastActionResult(result, { errorFallback: 'Gagal memperbarui pengaturan akun.' });
 				if (result.type === 'success') {
 					editAccountOpen = false;
 				}
@@ -614,9 +557,9 @@
 				return async ({ result, update }) => {
 					await update();
 					rotateBusy = false;
+					toastActionResult(result, { errorFallback: 'Gagal memutar token portal klien.' });
 					if (result.type === 'success') {
 						rotateDialogOpen = false;
-						copied = false;
 					}
 				};
 			}}

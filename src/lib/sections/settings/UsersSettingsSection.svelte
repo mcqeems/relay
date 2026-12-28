@@ -8,6 +8,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { formatDateId, roleLabels, type RelayRole } from '#lib/format.ts';
+	import { toastActionResult } from '#lib/toast.ts';
 
 	export type UserSettingsRow = {
 		id: string;
@@ -132,8 +133,11 @@
 									class="flex items-center justify-end gap-2"
 									use:enhance={() => {
 										savingUserId = u.id;
-										return async ({ update }) => {
+										return async ({ result, update }) => {
 											savingUserId = null;
+											toastActionResult(result, {
+												errorFallback: 'Gagal memperbarui peran pengguna.'
+											});
 											await update({ reset: false });
 										};
 									}}

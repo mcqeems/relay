@@ -7,7 +7,6 @@
 	import AccountTasksSection from './AccountTasksSection.svelte';
 	import type {
 		AccountRowData,
-		ActionFeedback,
 		BlockerRow,
 		BriefSummary,
 		ContractRow,
@@ -37,7 +36,7 @@
 		slaPolicy: SlaPolicySummary;
 	};
 
-	let { data, form }: { data: AccountDetailData; form: ActionFeedback } = $props();
+	let { data }: { data: AccountDetailData } = $props();
 
 	let activeTab = $state('tasks');
 
@@ -70,7 +69,7 @@
 			class="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-brand-slate"
 		>
 			<ArrowLeftIcon class="size-4" weight="bold" aria-hidden="true" />
-			<span>Kembali ke Antrian Onboarding</span>
+			<span>Kembali</span>
 		</a>
 	</div>
 
@@ -98,17 +97,11 @@
 		stakeholders={data.stakeholders}
 		managers={data.managers}
 		canEdit={data.canEdit}
-		{form}
 	/>
 
 	<Tabs items={tabItems} bind:value={activeTab} class="space-y-4">
 		<TabsContent value="tasks" class="focus:outline-none">
-			<AccountTasksSection
-				tasks={data.tasks}
-				blockers={data.blockers}
-				canEdit={data.canEdit}
-				{form}
-			/>
+			<AccountTasksSection tasks={data.tasks} blockers={data.blockers} canEdit={data.canEdit} />
 		</TabsContent>
 
 		<TabsContent value="health" class="focus:outline-none">
@@ -117,7 +110,6 @@
 				touchpoints={data.touchpoints}
 				slaPolicy={data.slaPolicy}
 				canEdit={data.canEdit}
-				{form}
 			/>
 		</TabsContent>
 
@@ -128,7 +120,6 @@
 				contracts={data.contracts}
 				renewalWindowDays={data.slaPolicy.renewalWindowDays}
 				canEdit={data.canEdit}
-				{form}
 			/>
 		</TabsContent>
 	</Tabs>
