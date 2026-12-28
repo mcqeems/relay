@@ -2,9 +2,6 @@ import stageSphere1 from '#lib/assets/images/sphere_1.webp';
 import stageSphere2 from '#lib/assets/images/sphere_2.webp';
 import stageSphere3 from '#lib/assets/images/sphere_3.webp';
 import stageSphere4 from '#lib/assets/images/sphere_4.webp';
-import dealPipelineIcon from '#lib/assets/svg/icons/light/deal-pipeline.svg';
-import expansionEngineIcon from '#lib/assets/svg/icons/light/expansion-engine.svg';
-import handoffGateIcon from '#lib/assets/svg/icons/light/handoff-gate.svg';
 
 export const handoffStages = [
 	{
@@ -46,7 +43,7 @@ export const sectors = [
 		title: 'Agensi Pemasaran & Kreatif',
 		description: 'Handoff cepat dari sales ke tim kreatif tanpa kehilangan brief klien.',
 		tags: ['Magic Link Portal', 'SLA Review', 'Aset Terpusat'],
-		icon: dealPipelineIcon,
+		icon: 'pipeline',
 		bannerClass: 'bg-linear-to-r from-[#00c49f] to-[#00a2c7]',
 		foldColor: '#067d68',
 		slashColor: '#00a2c7'
@@ -55,7 +52,7 @@ export const sectors = [
 		title: 'Startup B2B SaaS (HRIS & ERP)',
 		description: 'Transisi Closed-Won ke tim implementasi dengan pantauan retensi otomatis.',
 		tags: ['Time-to-Value', 'Health Score', 'Ekspansi H-60'],
-		icon: expansionEngineIcon,
+		icon: 'expansion',
 		bannerClass: 'bg-linear-to-r from-[#00b4db] to-[#1e5ef3]',
 		foldColor: '#0b6f94',
 		slashColor: '#1e5ef3'
@@ -64,7 +61,7 @@ export const sectors = [
 		title: 'Software House & Konsultan',
 		description: 'Pemetaan pemangku kepentingan & kickoff proyek yang terstandarisasi.',
 		tags: ['Milestone', 'Stakeholder Map', 'Approval'],
-		icon: handoffGateIcon,
+		icon: 'handoff',
 		bannerClass: 'bg-linear-to-r from-[#1e56ff] to-[#6c28fe]',
 		foldColor: '#163ab8',
 		slashColor: '#6c28fe'
@@ -93,8 +90,8 @@ export const footerColumns = [
 		heading: 'Navigasi',
 		links: [
 			{ label: 'Beranda', href: '#top' },
-			{ label: 'Gerbang Handoff', href: '#handoff' },
-			{ label: 'Coba Demo', href: '#cta' }
+			{ label: 'Masuk', href: '/login' },
+			{ label: 'Daftar', href: '/register' }
 		]
 	}
 ] as const;

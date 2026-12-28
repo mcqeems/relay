@@ -3,11 +3,21 @@
 	import DomainHealthCard from './domains/DomainHealthCard.svelte';
 	import DomainPipelineCard from './domains/DomainPipelineCard.svelte';
 	import DomainPortalCard from './domains/DomainPortalCard.svelte';
+	import { revealOnView } from './motion/attach.ts';
 </script>
 
 <section id="domain" class="relative scroll-mt-20 overflow-x-clip py-20 lg:py-24">
 	<div class="relative mx-auto max-w-6xl px-4 sm:px-6">
-		<div class="max-w-2xl">
+		<div
+			class="max-w-2xl"
+			{@attach revealOnView({
+				y: 16,
+				staggerSelector: ':scope > *',
+				staggerDelay: 0.07,
+				duration: 0.5,
+				bounce: 0.06
+			})}
+		>
 			<p
 				class="inline-flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-brand-blue uppercase"
 			>

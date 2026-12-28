@@ -24,8 +24,11 @@
 }
 
 @layer base {
-	html {
+	html:not(.lenis) {
 		scroll-behavior: smooth;
+	}
+
+	html {
 		font-family: var(--font-sans);
 		color: var(--color-brand-slate);
 		background-color: var(--color-brand-surface);
@@ -80,5 +83,63 @@
 
 	.accent-skew-banner {
 		clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+	}
+
+	.scroll-progress-bar {
+		transform-origin: left center;
+		transform: scaleX(0);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: scroll()) {
+			@keyframes relay-scroll-progress {
+				from {
+					transform: scaleX(0);
+				}
+				to {
+					transform: scaleX(1);
+				}
+			}
+
+			.scroll-progress-bar {
+				animation: relay-scroll-progress linear both;
+				animation-timeline: scroll(root block);
+			}
+		}
+
+		@supports ((animation-timeline: view()) and (animation-range: entry)) {
+			@keyframes relay-parallax {
+				from {
+					translate: var(--parallax-x-from, 0px) var(--parallax-y-from, 0px);
+				}
+				to {
+					translate: var(--parallax-x-to, 0px) var(--parallax-y-to, 0px);
+				}
+			}
+
+			.parallax-layer {
+				animation: relay-parallax linear both;
+				animation-timeline: view();
+				animation-range: cover 0% cover 100%;
+			}
+		}
+	}
+
+	.svg-motion {
+		--svg-iter: infinite;
+		--svg-play: paused;
+	}
+
+	.svg-motion[data-loop='false'] {
+		--svg-iter: 1;
+	}
+
+	.svg-motion[data-playing='true'] {
+		--svg-play: running;
+	}
+
+	.svg-motion[data-playing='false'] :where(*),
+	.svg-motion[data-playing='false'] {
+		animation-play-state: paused !important;
 	}
 }
