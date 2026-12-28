@@ -2,11 +2,14 @@
 	import arrowRightIcon from '#lib/assets/svg/etc/icon-arrow-right.svg';
 	import playIcon from '#lib/assets/svg/etc/icon-play.svg';
 	import HeroVisualCollage from './HeroVisualCollage.svelte';
+	import KosRindangLogo from '#lib/assets/images/kos_rindang_logo.png';
+	import TibyLogo from '#lib/assets/images/tiby_logo.png';
+	import GoogleReviewCard from '#lib/assets/images/review_card_logo.jpeg';
 
 	const targetSegments = [
-		{ code: 'AG', colorClass: 'bg-brand-teal' },
-		{ code: 'SA', colorClass: 'bg-brand-blue' },
-		{ code: 'SH', colorClass: 'bg-brand-indigo' }
+		{ code: 'kos-rindang', image: KosRindangLogo },
+		{ code: 'tiby', image: TibyLogo },
+		{ code: 'google-review-card', image: GoogleReviewCard }
 	] as const;
 </script>
 
@@ -64,17 +67,14 @@
 			<div class="mt-7 flex items-center gap-3 text-xs font-medium text-slate-600">
 				<span aria-hidden="true" class="flex -space-x-1">
 					{#each targetSegments as segment (segment.code)}
-						<span
-							class={[
-								'inline-flex size-7 items-center justify-center rounded-full border-2 border-white text-[9px] font-bold tracking-tight text-white',
-								segment.colorClass
-							]}
+						<div
+							class="inline-flex size-7 items-center justify-center overflow-hidden rounded-full border-2 border-white text-[9px] font-bold tracking-tight"
 						>
-							{segment.code}
-						</span>
+							<img src={segment.image} alt={segment.code} />
+						</div>
 					{/each}
 				</span>
-				<span>Dirancang untuk agensi jasa B2B &amp; startup SaaS</span>
+				<span>Dirancang untuk agensi jasa B2B.</span>
 			</div>
 		</div>
 
