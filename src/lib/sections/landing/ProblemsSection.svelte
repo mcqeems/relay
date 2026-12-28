@@ -127,9 +127,6 @@
 										class="h-7 min-w-0 flex-1 object-contain"
 									/>
 								</div>
-								<p class="mt-1.5 text-[11.5px] leading-[1.35] font-medium text-brand-slate">
-									Janji laporan tiap Jumat<br />tercecer di luar sistem
-								</p>
 							</div>
 						</div>
 					</div>

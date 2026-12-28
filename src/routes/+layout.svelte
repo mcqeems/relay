@@ -6,5 +6,5 @@
 	let { children }: LayoutProps = $props();
 </script>
 
-<Toaster duration={5000} toastOptions={{ class: 'pointer-events-auto' }} />
+<Toaster duration={5000} toastOptions={{ class: 'pointer-events-auto' }} expand={true} />
 {@render children()}

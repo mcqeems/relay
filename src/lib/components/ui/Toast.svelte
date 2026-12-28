@@ -38,7 +38,7 @@
 		{
 			card: string;
 			hoverCard: string;
-			iconWrap: string;
+			iconColor: string;
 			hint: string;
 			icon: PhosphorIcon;
 		}
@@ -46,28 +46,28 @@
 		success: {
 			card: 'border-emerald-200/90 bg-white',
 			hoverCard: 'hover:border-emerald-300 hover:bg-emerald-50/40',
-			iconWrap: 'bg-emerald-50 text-emerald-600 ring-emerald-200/70',
+			iconColor: 'text-emerald-600',
 			hint: 'text-emerald-700',
 			icon: CheckCircleIcon
 		},
 		warning: {
 			card: 'border-amber-200/90 bg-white',
 			hoverCard: 'hover:border-amber-300 hover:bg-amber-50/50',
-			iconWrap: 'bg-amber-50 text-amber-600 ring-amber-200/70',
+			iconColor: 'text-amber-600',
 			hint: 'text-amber-700',
 			icon: WarningIcon
 		},
 		error: {
 			card: 'border-rose-200/90 bg-white',
 			hoverCard: 'hover:border-rose-300 hover:bg-rose-50/40',
-			iconWrap: 'bg-rose-50 text-rose-600 ring-rose-200/70',
+			iconColor: 'text-rose-600',
 			hint: 'text-rose-700',
 			icon: WarningCircleIcon
 		},
 		info: {
 			card: 'border-blue-200/90 bg-white',
 			hoverCard: 'hover:border-blue-300 hover:bg-blue-50/40',
-			iconWrap: 'bg-blue-50 text-brand-blue ring-blue-200/70',
+			iconColor: 'text-brand-blue',
 			hint: 'text-brand-blue',
 			icon: InfoIcon
 		}
@@ -127,18 +127,12 @@
 
 <div
 	class={[
-		'group pointer-events-auto relative flex w-full items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-lg shadow-slate-900/8 transition-colors min-[601px]:w-(--width)',
+		'group pointer-events-auto relative flex w-full items-center gap-2.5 rounded-2xl border px-3.5 py-3 shadow-lg shadow-slate-900/8 transition-colors min-[601px]:w-(--width)',
 		style.card,
 		clickable && ['cursor-pointer', style.hoverCard]
 	]}
 >
-	<span
-		class={[
-			'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-			style.iconWrap
-		]}
-		aria-hidden="true"
-	>
+	<span class={['inline-flex shrink-0 self-start p-0.5', style.iconColor]} aria-hidden="true">
 		<style.icon class="size-4.5" weight="fill" />
 	</span>
 
@@ -195,7 +189,7 @@
 			event.stopPropagation();
 			closeToast?.();
 		}}
-		class="relative z-10 -mt-1 -mr-1.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+		class="relative z-10 -my-1 -mr-1 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 	>
 		<XIcon class="pointer-events-none size-3.5" weight="bold" aria-hidden="true" />
 	</button>

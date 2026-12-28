@@ -8,8 +8,6 @@
 		'Dokumen SLA terkunci',
 		'Jadwal kickoff ditetapkan'
 	] as const;
-
-	const teamInitials = ['AR', 'DN', 'MS'] as const;
 </script>
 
 <div class="relative lg:col-span-7">
@@ -39,17 +37,8 @@
 			<p class="mt-2 font-display text-sm font-bold text-brand-slate tabular-nums">
 				Closed-Won · Rp 450jt
 			</p>
-			<p class="text-xs text-slate-600">PT Nusantara Digital</p>
+			<p class="text-xs text-slate-600">tiby.web.id</p>
 			<div class="mt-3 flex items-center gap-3">
-				<span aria-hidden="true" class="flex -space-x-1.5">
-					{#each teamInitials as initials (initials)}
-						<span
-							class="inline-flex size-7 items-center justify-center rounded-full border-2 border-white bg-slate-800 text-[9px] font-bold tracking-tight text-white"
-						>
-							{initials}
-						</span>
-					{/each}
-				</span>
 				<div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
 					<div class="h-full w-3/4 rounded-full bg-relay-teal"></div>
 				</div>
@@ -77,7 +66,7 @@
 						/>
 						<div>
 							<p class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-								HANDOFF GATE —
+								HANDOFF GATE
 							</p>
 							<p class="font-display text-base leading-tight font-bold text-brand-slate">
 								Brief Disetujui &amp; Terkunci
@@ -108,7 +97,7 @@
 				<span class="font-display font-bold text-brand-slate tabular-nums">Onboarding 3/5</span>
 				<span class="font-semibold text-slate-600 tabular-nums">60%</span>
 			</div>
-			<p class="text-xs text-slate-600">PT Nusantara Digital</p>
+			<p class="text-xs text-slate-600">Kos Rindang Tarakan</p>
 			<div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
 				<div class="h-full w-3/5 rounded-full bg-relay"></div>
 			</div>
