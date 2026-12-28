@@ -11,14 +11,17 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
-	import { formatDateId, formatIdr } from '#lib/format.ts';
-	import { toastActionResult } from '#lib/toast.ts';
-	import { contractStatusLabels, contractStatusTones, type ContractRow } from './types.ts';
+	import { formatDateId, formatIdr } from '#lib/shared/format.ts';
+	import { enhanceWithToast } from '#lib/shared/forms.ts';
+	import { contractStatusMeta, toSelectItems, type BadgeTone } from '#lib/shared/labels.ts';
+	import CreateContractDialog from './CreateContractDialog.svelte';
+	import CustomExpansionDialog from './CustomExpansionDialog.svelte';
+	import type { ContractRow, ContractStatus } from './types.ts';
+
+	const statusActionItems: SelectItem[] = toSelectItems(contractStatusMeta);
 
 	let {
 		organizationId,
@@ -39,63 +42,31 @@
 	);
 
 	let contractDialogOpen = $state(false);
-	let contractTitle = $state('');
-	let contractValue = $state('');
-	let contractStart = $state(new Date().toISOString().slice(0, 10));
-	let contractEnd = $state(new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10));
-	let contractStatus = $state('active');
-	let contractSubmitting = $state(false);
-
 	let expansionDialogOpen = $state(false);
-	let expansionTitle = $state('');
-	let expansionValue = $state('');
 	let quickExpansionBusy = $state(false);
-	let customExpansionBusy = $state(false);
-
 	let updatingContractId = $state<number | null>(null);
-	let draftContractStatuses = $state<Record<number, string>>({});
+	let draftContractStatuses = $state.raw<Record<number, ContractStatus>>({});
 
-	const newContractStatusItems: SelectItem[] = [
-		{ value: 'active', label: 'Aktif' },
-		{ value: 'renewed', label: 'Diperpanjang' },
-		{ value: 'expired', label: 'Berakhir' }
-	];
-
-	const statusActionItems: SelectItem[] = [
-		{ value: 'active', label: 'Aktif' },
-		{ value: 'renewal_created', label: 'Renewal Dibuat' },
-		{ value: 'renewed', label: 'Diperpanjang' },
-		{ value: 'expired', label: 'Berakhir' }
-	];
-
-	function expiryBadge(c: ContractRow): {
-		label: string;
-		tone: 'red' | 'yellow' | 'green' | 'neutral';
-	} {
-		if (c.status === 'expired') return { label: 'Berakhir', tone: 'neutral' };
-		if (c.daysUntilExpiry < 0) {
-			return { label: `Lewat ${Math.abs(c.daysUntilExpiry)} hari`, tone: 'red' };
+	function expiryBadge(item: ContractRow): { label: string; tone: BadgeTone } {
+		if (item.status === 'expired') return { label: 'Berakhir', tone: 'neutral' };
+		if (item.daysUntilExpiry < 0) {
+			return { label: `Lewat ${Math.abs(item.daysUntilExpiry)} hari`, tone: 'red' };
 		}
-		if (c.daysUntilExpiry === 0) {
-			return { label: 'Berakhir hari ini', tone: 'red' };
+		if (item.daysUntilExpiry === 0) return { label: 'Berakhir hari ini', tone: 'red' };
+		if (item.daysUntilExpiry <= renewalWindowDays) {
+			return { label: `H-${item.daysUntilExpiry} hari`, tone: 'yellow' };
 		}
-		if (c.daysUntilExpiry <= renewalWindowDays) {
-			return { label: `H-${c.daysUntilExpiry} hari`, tone: 'yellow' };
-		}
-		return { label: `${c.daysUntilExpiry} hari tersisa`, tone: 'green' };
+		return { label: `${item.daysUntilExpiry} hari tersisa`, tone: 'green' };
 	}
 
-	function resetContractForm() {
-		contractTitle = '';
-		contractValue = '';
-		contractStart = new Date().toISOString().slice(0, 10);
-		contractEnd = new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
-		contractStatus = 'active';
+	function clearContractDraft(contractId: number) {
+		const next = { ...draftContractStatuses };
+		delete next[contractId];
+		draftContractStatuses = next;
 	}
 </script>
 
 <div class="space-y-5">
-	<!-- Closed-Loop Expansion CTA Card -->
 	<Card
 		class="overflow-hidden border-blue-200/80 bg-linear-to-r from-brand-slate via-slate-900 to-brand-ink p-5 text-white"
 	>
@@ -119,33 +90,25 @@
 					<form
 						method="post"
 						action="?/createExpansion"
-						use:enhance={() => {
-							quickExpansionBusy = true;
-							return async ({ result, update }) => {
-								await update();
-								quickExpansionBusy = false;
-								toastActionResult(result, {
-									errorFallback: 'Gagal membuat deal ekspansi.',
-									action: (d) =>
-										d.expansionDealId ? { label: 'Lihat di Pipeline', href: pipelineHref } : null
-								});
-							};
-						}}
+						use:enhance={enhanceWithToast({
+							setPending: (pending) => (quickExpansionBusy = pending),
+							errorFallback: 'Gagal membuat deal ekspansi.',
+							action: (data) =>
+								data.expansionDealId ? { label: 'Lihat di Pipeline', href: pipelineHref } : null
+						})}
 					>
-						<Button type="submit" variant="primaryTeal" disabled={quickExpansionBusy}>
-							<RocketLaunchIcon class="size-4" weight="bold" aria-hidden="true" />
-							<span>{quickExpansionBusy ? 'Membuat Deal...' : 'Buat Deal Ekspansi'}</span>
+						<Button type="submit" variant="primaryTeal" loading={quickExpansionBusy}>
+							{#if !quickExpansionBusy}
+								<RocketLaunchIcon class="size-4" weight="bold" aria-hidden="true" />
+							{/if}
+							<span>{quickExpansionBusy ? 'Membuat Deal…' : 'Buat Deal Ekspansi'}</span>
 						</Button>
 					</form>
 					<Button
 						type="button"
 						variant="surface"
 						size="md"
-						onclick={() => {
-							expansionTitle = `Ekspansi / Upsell - ${organizationName}`;
-							expansionValue = '';
-							expansionDialogOpen = true;
-						}}
+						onclick={() => (expansionDialogOpen = true)}
 					>
 						<span>Kustomisasi...</span>
 					</Button>
@@ -154,7 +117,6 @@
 		</div>
 	</Card>
 
-	<!-- Contracts List -->
 	<Card class="p-5">
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
 			<div>
@@ -185,28 +147,28 @@
 			</div>
 		{:else}
 			<div class="mt-4 space-y-3">
-				{#each contracts as c (c.id)}
-					{@const expiry = expiryBadge(c)}
+				{#each contracts as item (item.id)}
+					{@const expiry = expiryBadge(item)}
+					{@const statusMeta = contractStatusMeta[item.status]}
+					{@const selectedStatus = draftContractStatuses[item.id] ?? item.status}
 					<div class="rounded-xl border border-slate-200/80 bg-brand-surface/50 p-4">
 						<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 							<div class="min-w-0 space-y-2">
 								<div class="flex flex-wrap items-center gap-2">
-									<h4 class="text-base font-extrabold text-brand-slate">{c.title}</h4>
-									<Badge tone={contractStatusTones[c.status]} dot>
-										{contractStatusLabels[c.status]}
-									</Badge>
+									<h4 class="text-base font-extrabold text-brand-slate">{item.title}</h4>
+									<Badge tone={statusMeta.tone} dot>{statusMeta.label}</Badge>
 									<Badge tone={expiry.tone}>{expiry.label}</Badge>
 								</div>
 
 								<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-slate-600">
 									<span class="font-bold text-brand-slate tabular-nums">
-										{formatIdr(c.valueIdr)}
+										{formatIdr(item.valueIdr)}
 									</span>
 									<span class="inline-flex items-center gap-1.5 tabular-nums">
 										<CalendarBlankIcon class="size-4 text-slate-400" aria-hidden="true" />
-										{formatDateId(c.startDate)} – {formatDateId(c.endDate)}
+										{formatDateId(item.startDate)} – {formatDateId(item.endDate)}
 									</span>
-									{#if c.status === 'renewal_created' || c.renewalDealId}
+									{#if item.status === 'renewal_created' || item.renewalDealId}
 										<a
 											href={pipelineHref}
 											class="inline-flex items-center gap-1 text-xs font-semibold text-brand-indigo hover:underline"
@@ -223,31 +185,28 @@
 									method="post"
 									action="?/updateContractStatus"
 									class="flex shrink-0 items-center gap-2"
-									use:enhance={() => {
-										updatingContractId = c.id;
-										return async ({ result, update }) => {
-											await update({ reset: false });
-											updatingContractId = null;
-											toastActionResult(result, {
-												errorFallback: 'Gagal memperbarui status kontrak.'
-											});
-											if (result.type === 'success') {
-												delete draftContractStatuses[c.id];
-											}
-										};
-									}}
+									use:enhance={enhanceWithToast({
+										setPending: (pending) => (updatingContractId = pending ? item.id : null),
+										errorFallback: 'Gagal memperbarui status kontrak.',
+										onSuccess: () => clearContractDraft(item.id)
+									})}
 								>
-									<input type="hidden" name="contractId" value={c.id} />
-									<Label for="contract-status-{c.id}" class="sr-only">
-										Ubah status kontrak {c.title}
+									<input type="hidden" name="contractId" value={item.id} />
+									<Label for="contract-status-{item.id}" class="sr-only">
+										Ubah status kontrak {item.title}
 									</Label>
 									<div class="w-44">
 										<Select
-											id="contract-status-{c.id}"
+											id="contract-status-{item.id}"
 											name="status"
 											items={statusActionItems}
-											value={draftContractStatuses[c.id] ?? c.status}
-											onValueChange={(v) => (draftContractStatuses[c.id] = v)}
+											value={selectedStatus}
+											onValueChange={(nextStatus) => {
+												draftContractStatuses = {
+													...draftContractStatuses,
+													[item.id]: nextStatus as ContractStatus
+												};
+											}}
 											class="min-h-9 text-xs"
 										/>
 									</div>
@@ -255,10 +214,10 @@
 										type="submit"
 										variant="outline"
 										size="sm"
-										disabled={updatingContractId === c.id}
+										disabled={updatingContractId === item.id || selectedStatus === item.status}
 										class="min-h-9 px-3 text-xs"
 									>
-										{updatingContractId === c.id ? '...' : 'Simpan'}
+										{updatingContractId === item.id ? '…' : 'Simpan'}
 									</Button>
 								</form>
 							{/if}
@@ -270,167 +229,5 @@
 	</Card>
 </div>
 
-<!-- Dialog: Create Contract -->
-<Dialog
-	bind:open={contractDialogOpen}
-	title="Tambah Kontrak Baru"
-	description="Kontrak aktif dengan masa berakhir ≤ H-{renewalWindowDays} akan memicu deal perpanjangan otomatis."
->
-	<form
-		id="create-contract-form"
-		method="post"
-		action="?/createContract"
-		class="space-y-4"
-		use:enhance={() => {
-			contractSubmitting = true;
-			return async ({ result, update }) => {
-				await update({ reset: result.type === 'success' });
-				contractSubmitting = false;
-				toastActionResult(result, { errorFallback: 'Gagal menambahkan kontrak.' });
-				if (result.type === 'success') {
-					resetContractForm();
-					contractDialogOpen = false;
-				}
-			};
-		}}
-	>
-		<div class="space-y-1.5">
-			<Label for="contract-title">Judul Kontrak</Label>
-			<Input
-				id="contract-title"
-				name="title"
-				bind:value={contractTitle}
-				placeholder="Contoh: Kontrak Retainer Tahunan 2027"
-				maxlength={200}
-				required
-			/>
-		</div>
-
-		<div class="space-y-1.5">
-			<Label for="contract-value">Nilai Kontrak (Rp)</Label>
-			<Input
-				id="contract-value"
-				name="valueIdr"
-				type="number"
-				min="0"
-				step="1"
-				bind:value={contractValue}
-				placeholder="120000000"
-				required
-			/>
-			<p class="text-xs text-slate-500">Masukkan angka bulat penuh dalam Rupiah.</p>
-		</div>
-
-		<div class="grid gap-4 sm:grid-cols-2">
-			<div class="space-y-1.5">
-				<Label for="contract-start">Tanggal Mulai</Label>
-				<Input
-					id="contract-start"
-					name="startDate"
-					type="date"
-					bind:value={contractStart}
-					required
-				/>
-			</div>
-			<div class="space-y-1.5">
-				<Label for="contract-end">Tanggal Berakhir</Label>
-				<Input id="contract-end" name="endDate" type="date" bind:value={contractEnd} required />
-			</div>
-		</div>
-
-		<div class="space-y-1.5">
-			<Label for="contract-status">Status Awal</Label>
-			<Select
-				id="contract-status"
-				name="status"
-				items={newContractStatusItems}
-				bind:value={contractStatus}
-				required
-			/>
-		</div>
-	</form>
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (contractDialogOpen = false)}>
-			Batal
-		</Button>
-		<Button
-			type="submit"
-			form="create-contract-form"
-			variant="blue"
-			size="sm"
-			disabled={contractSubmitting}
-		>
-			{contractSubmitting ? 'Menyimpan...' : 'Simpan Kontrak'}
-		</Button>
-	{/snippet}
-</Dialog>
-
-<!-- Dialog: Custom Expansion Deal -->
-<Dialog
-	bind:open={expansionDialogOpen}
-	title="Buat Deal Ekspansi Kustom"
-	description="Deal akan otomatis ditautkan ke akun ini dan menyalin daftar stakeholder dari deal awal."
->
-	<form
-		id="custom-expansion-form"
-		method="post"
-		action="?/createExpansion"
-		class="space-y-4"
-		use:enhance={() => {
-			customExpansionBusy = true;
-			return async ({ result, update }) => {
-				await update({ reset: result.type === 'success' });
-				customExpansionBusy = false;
-				toastActionResult(result, {
-					errorFallback: 'Gagal membuat deal ekspansi.',
-					action: (d) =>
-						d.expansionDealId ? { label: 'Lihat di Pipeline', href: pipelineHref } : null
-				});
-				if (result.type === 'success') {
-					expansionDialogOpen = false;
-				}
-			};
-		}}
-	>
-		<div class="space-y-1.5">
-			<Label for="exp-title">Judul Deal Ekspansi (Opsional)</Label>
-			<Input
-				id="exp-title"
-				name="title"
-				bind:value={expansionTitle}
-				maxlength={200}
-				placeholder="Perpanjangan / Ekspansi - {organizationName}"
-			/>
-		</div>
-
-		<div class="space-y-1.5">
-			<Label for="exp-value">Estimasi Nilai (Rp, Opsional)</Label>
-			<Input
-				id="exp-value"
-				name="valueIdr"
-				type="number"
-				min="0"
-				step="1"
-				bind:value={expansionValue}
-				placeholder="Kosongkan untuk memakai nilai kontrak terakhir"
-			/>
-		</div>
-	</form>
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (expansionDialogOpen = false)}>
-			Batal
-		</Button>
-		<Button
-			type="submit"
-			form="custom-expansion-form"
-			variant="primaryTeal"
-			size="sm"
-			disabled={customExpansionBusy}
-		>
-			<RocketLaunchIcon class="size-4" weight="bold" aria-hidden="true" />
-			<span>{customExpansionBusy ? 'Membuat...' : 'Buat Deal di Pipeline'}</span>
-		</Button>
-	{/snippet}
-</Dialog>
+<CreateContractDialog bind:open={contractDialogOpen} {renewalWindowDays} />
+<CustomExpansionDialog bind:open={expansionDialogOpen} {organizationName} {pipelineHref} />

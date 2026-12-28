@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Component, ComponentProps } from 'svelte';
 	import { enhance } from '$app/forms';
 	import {
 		ChatCircleDotsIcon,
@@ -22,19 +23,54 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
-	import { formatDateId } from '#lib/format.ts';
-	import { toastActionResult } from '#lib/toast.ts';
+	import { formatDateId, formatDateTimeId } from '#lib/shared/format.ts';
+	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import {
-		channelLabels,
-		healthStatusLabels,
-		healthStatusTones,
-		sentimentLabels,
-		sentimentTones,
-		type AccountRowData,
-		type SlaPolicySummary,
-		type TouchpointChannel,
-		type TouchpointRow
+		healthStatusMeta,
+		toSelectItems,
+		touchpointChannelMeta,
+		touchpointSentimentMeta
+	} from '#lib/shared/labels.ts';
+	import type {
+		AccountRowData,
+		HealthStatus,
+		SlaPolicySummary,
+		TouchpointChannel,
+		TouchpointRow
 	} from './types.ts';
+
+	type IconComponent = Component<ComponentProps<typeof PhoneIcon>>;
+
+	const channelItems: SelectItem[] = toSelectItems(touchpointChannelMeta);
+	const sentimentItems: SelectItem[] = toSelectItems(touchpointSentimentMeta);
+
+	const channelIcons: Record<TouchpointChannel, IconComponent> = {
+		call: PhoneIcon,
+		meeting: UsersThreeIcon,
+		email: EnvelopeSimpleIcon,
+		chat: ChatCircleDotsIcon
+	};
+
+	const healthThemes: Record<
+		HealthStatus,
+		{ bannerClass: string; iconBoxClass: string; icon: IconComponent }
+	> = {
+		red: {
+			bannerClass: 'border-rose-200 bg-rose-50/80 text-rose-950',
+			iconBoxClass: 'bg-rose-100 text-rose-700',
+			icon: WarningCircleIcon
+		},
+		yellow: {
+			bannerClass: 'border-amber-200 bg-amber-50/80 text-amber-950',
+			iconBoxClass: 'bg-amber-100 text-amber-700',
+			icon: WarningIcon
+		},
+		green: {
+			bannerClass: 'border-emerald-200 bg-emerald-50/80 text-emerald-950',
+			iconBoxClass: 'bg-emerald-100 text-emerald-700',
+			icon: HeartbeatIcon
+		}
+	};
 
 	let {
 		account,
@@ -50,84 +86,31 @@
 
 	let channel = $state('call');
 	let sentiment = $state('positive');
-	let summary = $state('');
-	let occurredAt = $state('');
 	let submitting = $state(false);
 	let deletingId = $state<number | null>(null);
 	let rulesDialogOpen = $state(false);
 
-	const channelItems: SelectItem[] = [
-		{ value: 'call', label: 'Telepon' },
-		{ value: 'meeting', label: 'Rapat' },
-		{ value: 'chat', label: 'Chat / WhatsApp' },
-		{ value: 'email', label: 'Email' }
-	];
-
-	const sentimentItems: SelectItem[] = [
-		{ value: 'positive', label: 'Positif' },
-		{ value: 'neutral', label: 'Netral' },
-		{ value: 'negative', label: 'Negatif' }
-	];
-
-	function channelIcon(ch: TouchpointChannel) {
-		if (ch === 'call') return PhoneIcon;
-		if (ch === 'meeting') return UsersThreeIcon;
-		if (ch === 'email') return EnvelopeSimpleIcon;
-		return ChatCircleDotsIcon;
-	}
-
-	function formatDateTimeId(value: Date): string {
-		const date = value instanceof Date ? value : new Date(value);
-		if (Number.isNaN(date.getTime())) return '-';
-		return new Intl.DateTimeFormat('id-ID', {
-			day: 'numeric',
-			month: 'short',
-			year: 'numeric',
-			hour: '2-digit',
-			minute: '2-digit'
-		}).format(date);
-	}
+	const healthTheme = $derived(healthThemes[account.healthStatus]);
+	const healthMeta = $derived(healthStatusMeta[account.healthStatus]);
 </script>
 
 <div class="space-y-5">
-	<!-- Health Radar Banner -->
-	<div
-		class={[
-			'rounded-2xl border p-5 shadow-sm',
-			account.healthStatus === 'red'
-				? 'border-rose-200 bg-rose-50/80 text-rose-950'
-				: account.healthStatus === 'yellow'
-					? 'border-amber-200 bg-amber-50/80 text-amber-950'
-					: 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
-		].join(' ')}
-	>
+	<div class={['rounded-2xl border p-5 shadow-sm', healthTheme.bannerClass]}>
 		<div class="flex items-start justify-between gap-4">
 			<div class="flex items-start gap-3">
 				<span
 					class={[
 						'flex size-11 shrink-0 items-center justify-center rounded-xl',
-						account.healthStatus === 'red'
-							? 'bg-rose-100 text-rose-700'
-							: account.healthStatus === 'yellow'
-								? 'bg-amber-100 text-amber-700'
-								: 'bg-emerald-100 text-emerald-700'
-					].join(' ')}
+						healthTheme.iconBoxClass
+					]}
 				>
-					{#if account.healthStatus === 'red'}
-						<WarningCircleIcon class="size-6" weight="fill" aria-hidden="true" />
-					{:else if account.healthStatus === 'yellow'}
-						<WarningIcon class="size-6" weight="fill" aria-hidden="true" />
-					{:else}
-						<HeartbeatIcon class="size-6" weight="fill" aria-hidden="true" />
-					{/if}
+					<healthTheme.icon class="size-6" weight="fill" aria-hidden="true" />
 				</span>
 
 				<div class="space-y-1">
 					<div class="flex flex-wrap items-center gap-2">
 						<h2 class="text-lg font-extrabold tracking-tight">Radar Kesehatan Akun</h2>
-						<Badge tone={healthStatusTones[account.healthStatus]} dot>
-							{healthStatusLabels[account.healthStatus]}
-						</Badge>
+						<Badge tone={healthMeta.tone} dot>{healthMeta.label}</Badge>
 					</div>
 					<p class="text-sm font-medium">
 						{account.healthReason ?? 'Aktivitas dan onboarding berjalan normal.'}
@@ -148,7 +131,6 @@
 	</div>
 
 	<div class="grid gap-5 lg:grid-cols-5">
-		<!-- Form: Add Touchpoint -->
 		<Card class="p-5 lg:col-span-2">
 			<h3 class="text-base font-extrabold text-brand-slate">Catat Interaksi (Touchpoint)</h3>
 			<p class="mt-1 text-xs text-slate-500">
@@ -164,20 +146,15 @@
 					method="post"
 					action="?/addTouchpoint"
 					class="mt-4 space-y-4"
-					use:enhance={() => {
-						submitting = true;
-						return async ({ result, update }) => {
-							await update({ reset: result.type === 'success' });
-							submitting = false;
-							toastActionResult(result, { errorFallback: 'Gagal mencatat touchpoint.' });
-							if (result.type === 'success') {
-								channel = 'call';
-								sentiment = 'positive';
-								summary = '';
-								occurredAt = '';
-							}
-						};
-					}}
+					use:enhance={enhanceWithToast({
+						setPending: (pending) => (submitting = pending),
+						reset: true,
+						errorFallback: 'Gagal mencatat touchpoint.',
+						onSuccess: () => {
+							channel = 'call';
+							sentiment = 'positive';
+						}
+					})}
 				>
 					<div class="grid gap-3 sm:grid-cols-2">
 						<div class="space-y-1.5">
@@ -205,12 +182,7 @@
 
 					<div class="space-y-1.5">
 						<Label for="tp-occurred">Waktu Interaksi (Opsional)</Label>
-						<Input
-							id="tp-occurred"
-							name="occurredAt"
-							type="datetime-local"
-							bind:value={occurredAt}
-						/>
+						<Input id="tp-occurred" name="occurredAt" type="datetime-local" />
 						<p class="text-[11px] text-slate-500">Kosongkan untuk menggunakan waktu saat ini.</p>
 					</div>
 
@@ -219,7 +191,6 @@
 						<Textarea
 							id="tp-summary"
 							name="summary"
-							bind:value={summary}
 							rows={4}
 							placeholder="Ringkas hasil panggilan, rapat, keluhan, atau komitmen tindak lanjut..."
 							maxlength={2000}
@@ -227,15 +198,16 @@
 						/>
 					</div>
 
-					<Button type="submit" variant="blue" fullWidth disabled={submitting}>
-						<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
-						<span>{submitting ? 'Menyimpan...' : 'Simpan Touchpoint'}</span>
+					<Button type="submit" variant="blue" fullWidth loading={submitting}>
+						{#if !submitting}
+							<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
+						{/if}
+						<span>{submitting ? 'Menyimpan…' : 'Simpan Touchpoint'}</span>
 					</Button>
 				</form>
 			{/if}
 		</Card>
 
-		<!-- Chronological Timeline -->
 		<Card class="p-5 lg:col-span-3">
 			<div class="flex items-center justify-between border-b border-slate-100 pb-3">
 				<h3 class="text-base font-extrabold text-brand-slate">Linimasa Interaksi</h3>
@@ -251,52 +223,47 @@
 				</div>
 			{:else}
 				<ol class="mt-5 space-y-4">
-					{#each touchpoints as tp (tp.id)}
-						{@const Icon = channelIcon(tp.channel)}
+					{#each touchpoints as touchpoint (touchpoint.id)}
+						{@const ChannelIcon = channelIcons[touchpoint.channel]}
+						{@const sentimentMeta = touchpointSentimentMeta[touchpoint.sentiment]}
 						<li
 							class="relative flex gap-3 rounded-xl border border-slate-200/80 bg-brand-surface/50 p-4"
 						>
 							<span
 								class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-blue shadow-xs ring-1 ring-slate-200/80"
 							>
-								<Icon class="size-4" weight="duotone" aria-hidden="true" />
+								<ChannelIcon class="size-4" weight="duotone" aria-hidden="true" />
 							</span>
 
 							<div class="min-w-0 flex-1 space-y-2">
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<div class="flex flex-wrap items-center gap-2">
-										<Badge tone="blue">{channelLabels[tp.channel]}</Badge>
-										<Badge tone={sentimentTones[tp.sentiment]} dot>
-											{sentimentLabels[tp.sentiment]}
-										</Badge>
+										<Badge tone="blue">{touchpointChannelMeta[touchpoint.channel].label}</Badge>
+										<Badge tone={sentimentMeta.tone} dot>{sentimentMeta.label}</Badge>
 									</div>
 
 									<div class="flex items-center gap-2">
 										<span class="text-xs text-slate-500 tabular-nums">
-											{formatDateTimeId(tp.occurredAt)}
+											{formatDateTimeId(touchpoint.occurredAt)}
 										</span>
 										{#if canEdit}
 											<form
 												method="post"
 												action="?/deleteTouchpoint"
-												use:enhance={() => {
-													deletingId = tp.id;
-													return async ({ result, update }) => {
-														await update();
-														deletingId = null;
-														toastActionResult(result, {
-															errorFallback: 'Gagal menghapus touchpoint.'
-														});
-													};
-												}}
+												use:enhance={enhanceWithToast({
+													setPending: (pending) => (deletingId = pending ? touchpoint.id : null),
+													errorFallback: 'Gagal menghapus touchpoint.'
+												})}
 											>
-												<input type="hidden" name="touchpointId" value={tp.id} />
+												<input type="hidden" name="touchpointId" value={touchpoint.id} />
 												<Button
 													type="submit"
 													variant="ghost"
 													size="sm"
-													disabled={deletingId === tp.id}
-													aria-label="Hapus touchpoint tanggal {formatDateId(tp.occurredAt)}"
+													disabled={deletingId === touchpoint.id}
+													aria-label="Hapus touchpoint tanggal {formatDateId(
+														touchpoint.occurredAt
+													)}"
 													class="min-h-7 px-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700"
 												>
 													<TrashIcon class="size-3.5" aria-hidden="true" />
@@ -307,13 +274,18 @@
 								</div>
 
 								<p class="text-sm leading-relaxed whitespace-pre-line text-brand-slate">
-									{tp.summary}
+									{touchpoint.summary}
 								</p>
 
 								<div class="flex items-center gap-2 text-xs text-slate-500">
-									<Avatar name={tp.authorName ?? 'Sistem'} size="sm" class="size-5 text-[9px]" />
+									<Avatar
+										name={touchpoint.authorName ?? 'Sistem'}
+										size="sm"
+										class="size-5 text-[9px]"
+									/>
 									<span>
-										Dicatat oleh <strong class="text-slate-700">{tp.authorName ?? 'Sistem'}</strong>
+										Dicatat oleh
+										<strong class="text-slate-700">{touchpoint.authorName ?? 'Sistem'}</strong>
 									</span>
 								</div>
 							</div>

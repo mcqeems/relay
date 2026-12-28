@@ -1,66 +1,61 @@
 <script lang="ts">
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
-	import PackagesSettingsSection, {
-		type ServicePackageRow
-	} from '#lib/sections/settings/PackagesSettingsSection.svelte';
-	import SlaSettingsSection, {
-		type SlaPolicyRow
-	} from '#lib/sections/settings/SlaSettingsSection.svelte';
-	import StagesSettingsSection, {
-		type StageRow
-	} from '#lib/sections/settings/StagesSettingsSection.svelte';
-	import UsersSettingsSection, {
-		type UserSettingsRow
-	} from '#lib/sections/settings/UsersSettingsSection.svelte';
+	import PackagesSettingsSection from './PackagesSettingsSection.svelte';
+	import SlaSettingsSection from './SlaSettingsSection.svelte';
+	import StagesSettingsSection from './StagesSettingsSection.svelte';
+	import UsersSettingsSection from './UsersSettingsSection.svelte';
+	import type { ServicePackageRow, SlaPolicyRow, StageRow, UserSettingsRow } from './types.ts';
 
-	export type SettingsData = {
+	let {
+		currentUserId,
+		stages,
+		packages,
+		slaPolicy,
+		users
+	}: {
 		currentUserId: string;
 		stages: StageRow[];
 		packages: ServicePackageRow[];
-		slaPolicy: SlaPolicyRow;
+		slaPolicy: SlaPolicyRow | null;
 		users: UserSettingsRow[];
-	};
-
-	let { data }: { data: SettingsData } = $props();
+	} = $props();
 
 	let activeTab = $state('stages');
 
 	const tabs = $derived<TabItem[]>([
-		{ value: 'stages', label: 'Tahapan Pipeline', badge: data.stages.length },
-		{ value: 'packages', label: 'Paket Layanan', badge: data.packages.length },
+		{ value: 'stages', label: 'Tahapan Pipeline', badge: stages.length },
+		{ value: 'packages', label: 'Paket Layanan', badge: packages.length },
 		{ value: 'sla', label: 'Kebijakan SLA' },
-		{ value: 'users', label: 'Tim & Peran', badge: data.users.length }
+		{ value: 'users', label: 'Tim & Peran', badge: users.length }
 	]);
 </script>
 
 <div class="space-y-6">
 	<div class="space-y-1.5">
-		<div class="flex flex-wrap items-center gap-2.5">
-			<h1 class="text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
-				Pengaturan Sistem
-			</h1>
-		</div>
+		<h1 class="text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
+			Pengaturan Sistem
+		</h1>
 		<p class="max-w-2xl text-sm leading-relaxed text-slate-600">
-			Konfigurasi tahapan pipeline, paket layanan & template tugas onboarding, kebijakan SLA, serta
-			peran pengguna internal RELAY.
+			Konfigurasi tahapan pipeline, paket layanan &amp; template tugas onboarding, kebijakan SLA,
+			serta peran pengguna internal RELAY.
 		</p>
 	</div>
 
 	<Tabs items={tabs} bind:value={activeTab} class="space-y-5">
 		<TabsContent value="stages" class="focus:outline-none">
-			<StagesSettingsSection stages={data.stages} />
+			<StagesSettingsSection {stages} />
 		</TabsContent>
 
 		<TabsContent value="packages" class="focus:outline-none">
-			<PackagesSettingsSection packages={data.packages} />
+			<PackagesSettingsSection {packages} />
 		</TabsContent>
 
 		<TabsContent value="sla" class="focus:outline-none">
-			<SlaSettingsSection policy={data.slaPolicy} />
+			<SlaSettingsSection policy={slaPolicy} />
 		</TabsContent>
 
 		<TabsContent value="users" class="focus:outline-none">
-			<UsersSettingsSection users={data.users} currentUserId={data.currentUserId} />
+			<UsersSettingsSection {users} {currentUserId} />
 		</TabsContent>
 	</Tabs>
 </div>

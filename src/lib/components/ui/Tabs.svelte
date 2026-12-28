@@ -13,6 +13,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ClassValue } from 'svelte/elements';
 
 	let {
 		items,
@@ -25,8 +26,8 @@
 		items: TabItem[];
 		value?: string;
 		onValueChange?: (value: string) => void;
-		class?: string;
-		listClass?: string;
+		class?: ClassValue;
+		listClass?: ClassValue;
 		children?: Snippet;
 	} = $props();
 </script>
@@ -36,9 +37,7 @@
 		class={[
 			'inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-100/90 p-1',
 			listClass
-		]
-			.filter(Boolean)
-			.join(' ')}
+		]}
 	>
 		{#each items as item (item.value)}
 			<BitsTabs.Trigger
@@ -47,7 +46,7 @@
 				class="inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-slate-600 transition-all hover:text-brand-slate focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-blue disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-brand-slate data-[state=active]:shadow-xs"
 			>
 				<span>{item.label}</span>
-				{#if item.badge !== undefined && item.badge !== null && item.badge !== ''}
+				{#if item.badge != null && item.badge !== ''}
 					<span
 						class="inline-flex min-w-5 items-center justify-center rounded-full bg-slate-200/90 px-1.5 py-0.5 text-[11px] leading-none font-bold text-slate-700 tabular-nums in-data-[state=active]:bg-blue-50 in-data-[state=active]:text-brand-blue"
 					>

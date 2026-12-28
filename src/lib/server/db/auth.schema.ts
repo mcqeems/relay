@@ -9,8 +9,10 @@ import {
 	index
 } from 'drizzle-orm/mysql-core';
 
-export const userRoleValues = ['sales', 'am', 'admin'] as const;
-export type UserRole = (typeof userRoleValues)[number];
+import { userRoleValues, type UserRole } from '../../shared/enums';
+
+export { userRoleValues };
+export type { UserRole };
 
 export const user = mysqlTable('user', {
 	id: varchar('id', { length: 36 }).primaryKey(),

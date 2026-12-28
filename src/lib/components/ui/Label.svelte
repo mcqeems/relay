@@ -12,7 +12,7 @@
 <BitsLabel.Root
 	bind:ref
 	{...restProps}
-	class={['text-sm font-semibold text-brand-slate', className].filter(Boolean).join(' ')}
+	class={['text-sm font-semibold text-brand-slate', className]}
 >
 	{@render children?.()}
 </BitsLabel.Root>

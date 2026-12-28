@@ -13,13 +13,11 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
-	import { notify, toastActionResult } from '#lib/toast.ts';
-	import {
-		stakeholderRoleMeta,
-		type HandoffContact,
-		type HandoffStakeholder,
-		type StakeholderRole
-	} from './types.ts';
+	import { stakeholderRoleValues, type StakeholderRole } from '#lib/shared/enums.ts';
+	import { enhanceWithToast } from '#lib/shared/forms.ts';
+	import { stakeholderRoleMeta, toSelectItems } from '#lib/shared/labels.ts';
+	import { notify } from '#lib/shared/toast.ts';
+	import type { HandoffContact, HandoffStakeholder } from './types.ts';
 
 	let {
 		dealId,
@@ -33,43 +31,33 @@
 		canEdit: boolean;
 	} = $props();
 
-	let selectedContactId = $state('');
-	let selectedRoleType = $state<StakeholderRole>('daily_operator');
-	let notes = $state('');
+	let selectedContactId = $derived.by(() => {
+		void dealId;
+		return '';
+	});
+	let selectedRoleType = $derived.by<StakeholderRole>(() => {
+		void dealId;
+		return 'daily_operator';
+	});
+	let notes = $derived.by(() => {
+		void dealId;
+		return '';
+	});
 	let adding = $state(false);
 	let removingId = $state<number | null>(null);
 
-	const roleItems: SelectItem[] = [
-		{ value: 'decision_maker', label: 'Pengambil Keputusan' },
-		{ value: 'daily_operator', label: 'Operator Harian' },
-		{ value: 'billing', label: 'Keuangan & Billing' },
-		{ value: 'technical', label: 'Teknis' }
-	];
+	const roleItems: SelectItem[] = toSelectItems(stakeholderRoleMeta, stakeholderRoleValues);
 
-	const mappedContactIds = $derived(new Set(stakeholders.map((s) => s.contactId)));
-
-	const availableContacts = $derived(contacts.filter((c) => !mappedContactIds.has(c.id)));
-
+	const mappedContactIds = $derived(new Set(stakeholders.map((item) => item.contactId)));
+	const availableContacts = $derived(
+		contacts.filter((contact) => !mappedContactIds.has(contact.id))
+	);
 	const contactItems = $derived<SelectItem[]>(
-		availableContacts.map((c) => ({
-			value: String(c.id),
-			label: c.title ? `${c.name} — ${c.title}` : c.name
+		availableContacts.map((contact) => ({
+			value: String(contact.id),
+			label: contact.title ? `${contact.name} — ${contact.title}` : contact.name
 		}))
 	);
-
-	$effect(() => {
-		// Reset selection if the previously chosen contact was just added.
-		if (selectedContactId && !availableContacts.some((c) => String(c.id) === selectedContactId)) {
-			selectedContactId = '';
-		}
-	});
-
-	$effect(() => {
-		// Reset form fields when switching deals.
-		void dealId;
-		notes = '';
-		selectedRoleType = 'daily_operator';
-	});
 </script>
 
 <section
@@ -87,7 +75,9 @@
 				<h3 id="stakeholders-heading-{dealId}" class="text-sm font-extrabold text-brand-slate">
 					Pemetaan Stakeholder
 				</h3>
-				<p class="text-xs text-slate-500">Kontak klien yang terlibat selama onboarding & operasi</p>
+				<p class="text-xs text-slate-500">
+					Kontak klien yang terlibat selama onboarding &amp; operasi
+				</p>
 			</div>
 		</div>
 		<Badge tone="neutral">{stakeholders.length} terpetakan</Badge>
@@ -101,35 +91,39 @@
 		</p>
 	{:else}
 		<ul class="mt-4 flex flex-col gap-2.5">
-			{#each stakeholders as s (s.id)}
-				{@const meta = stakeholderRoleMeta[s.roleType]}
+			{#each stakeholders as stakeholder (stakeholder.id)}
+				{@const roleBadge = stakeholderRoleMeta[stakeholder.roleType]}
 				<li
 					class="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-2xs"
 				>
 					<div class="min-w-0 flex-1 space-y-1">
 						<div class="flex flex-wrap items-center gap-2">
-							<span class="truncate text-sm font-bold text-brand-slate">{s.contactName}</span>
-							<Badge tone={meta.tone} dot>{meta.label}</Badge>
+							<span class="truncate text-sm font-bold text-brand-slate">
+								{stakeholder.contactName}
+							</span>
+							<Badge tone={roleBadge.tone} dot>{roleBadge.label}</Badge>
 						</div>
-						{#if s.contactTitle}
-							<p class="text-xs font-medium text-slate-600">{s.contactTitle}</p>
+						{#if stakeholder.contactTitle}
+							<p class="text-xs font-medium text-slate-600">{stakeholder.contactTitle}</p>
 						{/if}
 						<div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-500">
-							{#if s.contactEmail}
+							{#if stakeholder.contactEmail}
 								<span class="inline-flex items-center gap-1">
 									<EnvelopeSimpleIcon class="size-3.5 shrink-0" aria-hidden="true" />
-									<span>{s.contactEmail}</span>
+									<span>{stakeholder.contactEmail}</span>
 								</span>
 							{/if}
-							{#if s.contactPhone}
+							{#if stakeholder.contactPhone}
 								<span class="inline-flex items-center gap-1 tabular-nums">
 									<PhoneIcon class="size-3.5 shrink-0" aria-hidden="true" />
-									<span>{s.contactPhone}</span>
+									<span>{stakeholder.contactPhone}</span>
 								</span>
 							{/if}
 						</div>
-						{#if s.notes}
-							<p class="pt-0.5 text-xs leading-relaxed text-slate-600">Catatan: {s.notes}</p>
+						{#if stakeholder.notes}
+							<p class="pt-0.5 text-xs leading-relaxed text-slate-600">
+								Catatan: {stakeholder.notes}
+							</p>
 						{/if}
 					</div>
 
@@ -137,24 +131,20 @@
 						<form
 							method="post"
 							action="?/removeStakeholder"
-							use:enhance={() => {
-								removingId = s.id;
-								return async ({ result, update }) => {
-									await update({ reset: false });
-									removingId = null;
-									toastActionResult(result, { errorFallback: 'Gagal menghapus stakeholder.' });
-								};
-							}}
+							use:enhance={enhanceWithToast({
+								setPending: (pending) => (removingId = pending ? stakeholder.id : null),
+								errorFallback: 'Gagal menghapus stakeholder.'
+							})}
 						>
 							<input type="hidden" name="dealId" value={dealId} />
-							<input type="hidden" name="stakeholderId" value={s.id} />
+							<input type="hidden" name="stakeholderId" value={stakeholder.id} />
 							<button
 								type="submit"
-								disabled={removingId === s.id}
-								aria-label="Hapus stakeholder {s.contactName}"
+								disabled={removingId === stakeholder.id}
+								aria-label="Hapus stakeholder {stakeholder.contactName}"
 								class="inline-flex size-9 cursor-pointer items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500 disabled:pointer-events-none disabled:opacity-50"
 							>
-								{#if removingId === s.id}
+								{#if removingId === stakeholder.id}
 									<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
 								{:else}
 									<TrashIcon class="size-4" aria-hidden="true" />
@@ -183,23 +173,23 @@
 					method="post"
 					action="?/addStakeholder"
 					class="space-y-3"
-					use:enhance={({ cancel }) => {
-						if (!selectedContactId) {
-							notify.error('Pilih kontak klien sebelum menambahkan stakeholder.');
-							cancel();
-							return;
-						}
-						adding = true;
-						return async ({ result, update }) => {
-							await update({ reset: false });
-							toastActionResult(result, { errorFallback: 'Gagal menambahkan stakeholder.' });
-							if (result.type === 'success') {
-								selectedContactId = '';
-								notes = '';
+					use:enhance={enhanceWithToast({
+						setPending: (pending) => (adding = pending),
+						errorFallback: 'Gagal menambahkan stakeholder.',
+						beforeSubmit: () => {
+							if (
+								!selectedContactId ||
+								!availableContacts.some((contact) => String(contact.id) === selectedContactId)
+							) {
+								notify.error('Pilih kontak klien sebelum menambahkan stakeholder.');
+								return false;
 							}
-							adding = false;
-						};
-					}}
+						},
+						onSuccess: () => {
+							selectedContactId = '';
+							notes = '';
+						}
+					})}
 				>
 					<input type="hidden" name="dealId" value={dealId} />
 					<div class="grid gap-3 sm:grid-cols-2">
@@ -237,14 +227,11 @@
 								placeholder="Contoh: Persetujuan jadwal kickoff & aset brand"
 							/>
 						</div>
-						<Button type="submit" variant="outline" size="md" disabled={adding} class="shrink-0">
-							{#if adding}
-								<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-								<span>Menambah...</span>
-							{:else}
+						<Button type="submit" variant="outline" size="md" loading={adding} class="shrink-0">
+							{#if !adding}
 								<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
-								<span>Tambah</span>
 							{/if}
+							<span>{adding ? 'Menambah...' : 'Tambah'}</span>
 						</Button>
 					</div>
 				</form>

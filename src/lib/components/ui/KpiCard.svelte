@@ -1,9 +1,12 @@
+<script module lang="ts">
+	export type KpiDeltaTone = 'positive' | 'negative' | 'neutral';
+</script>
+
 <script lang="ts">
+	import type { ClassValue } from 'svelte/elements';
 	import Card from '#lib/components/ui/Card.svelte';
 
-	type DeltaTone = 'positive' | 'negative' | 'neutral';
-
-	const deltaToneClasses: Record<DeltaTone, string> = {
+	const deltaToneClasses: Record<KpiDeltaTone, string> = {
 		positive: 'bg-emerald-50 text-emerald-700',
 		negative: 'bg-rose-50 text-rose-700',
 		neutral: 'bg-slate-100 text-slate-600'
@@ -21,17 +24,14 @@
 		label: string;
 		value: string | number;
 		delta?: string;
-		deltaTone?: DeltaTone;
+		deltaTone?: KpiDeltaTone;
 		hint?: string;
 		accent?: boolean;
-		class?: string;
+		class?: ClassValue;
 	} = $props();
 </script>
 
-<Card
-	{accent}
-	class={['flex flex-col gap-1.5 p-5', accent && 'pt-6', className].filter(Boolean).join(' ')}
->
+<Card {accent} class={['flex flex-col gap-1.5 p-5', accent && 'pt-6', className]}>
 	<p class="text-xs font-semibold tracking-[0.06em] text-slate-500 uppercase">
 		{label}
 	</p>
@@ -47,7 +47,7 @@
 					class={[
 						'inline-flex items-center rounded-md px-2 py-0.5 font-semibold tabular-nums',
 						deltaToneClasses[deltaTone]
-					].join(' ')}
+					]}
 				>
 					{delta}
 				</span>

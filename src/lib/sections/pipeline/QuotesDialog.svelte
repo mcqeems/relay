@@ -1,14 +1,8 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import {
-		ArrowRightIcon,
-		CircleNotchIcon,
-		FileTextIcon,
-		LockIcon,
-		PlusIcon,
-		TrashIcon
-	} from 'phosphor-svelte';
-	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
+	import { ArrowRightIcon, FileTextIcon, LockIcon, PlusIcon, TrashIcon } from 'phosphor-svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
@@ -16,21 +10,12 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
-	import { formatDateId, formatIdr } from '#lib/format.ts';
-	import { toastActionResult } from '#lib/toast.ts';
+	import { formatDateId, formatIdr, formatIdrInputPreview } from '#lib/shared/format.ts';
+	import { enhanceWithToast } from '#lib/shared/forms.ts';
+	import { quoteStatusMeta, toSelectItems } from '#lib/shared/labels.ts';
 	import type { PipelineDealRow, PipelineStageRow, QuoteStatus } from './types.ts';
 
-	const quoteStatusMeta: Record<QuoteStatus, { label: string; tone: BadgeTone }> = {
-		draft: { label: 'Draf', tone: 'neutral' },
-		sent: { label: 'Terkirim', tone: 'blue' },
-		accepted: { label: 'Diterima', tone: 'green' }
-	};
-
-	const quoteStatusItems: SelectItem[] = [
-		{ value: 'draft', label: 'Draf' },
-		{ value: 'sent', label: 'Terkirim' },
-		{ value: 'accepted', label: 'Diterima' }
-	];
+	const quoteStatusItems: SelectItem[] = toSelectItems(quoteStatusMeta);
 
 	let {
 		open = $bindable(false),
@@ -48,10 +33,18 @@
 		onClearPendingTarget?: () => void;
 	} = $props();
 
-	let quoteTitle = $state('');
-	let amountIdr = $state('');
-	let termsSummary = $state('');
-	let status = $state<QuoteStatus>('draft');
+	const activeDealKey = $derived(open ? (deal?.id ?? null) : null);
+
+	let quoteTitle = $derived(
+		activeDealKey === null ? '' : untrack(() => `Proposal — ${deal?.title ?? ''}`.slice(0, 200))
+	);
+	let amountIdr = $derived(
+		activeDealKey === null ? '' : untrack(() => String(deal?.valueIdr ?? 0))
+	);
+	let termsSummary = $derived(activeDealKey === null ? '' : untrack(() => ''));
+	let status = $derived<QuoteStatus>(activeDealKey === null ? 'draft' : untrack(() => 'draft'));
+	let draftStatusByQuoteId = $state.raw<Record<number, QuoteStatus>>({});
+
 	let adding = $state(false);
 	let busyQuoteId = $state<number | null>(null);
 	let movingToPending = $state(false);
@@ -60,21 +53,13 @@
 	const isLastQuoteBlocked = $derived(
 		Boolean(currentStage?.requiresQuote) && (deal?.quotes.length ?? 0) <= 1
 	);
+	const amountPreview = $derived(formatIdrInputPreview(amountIdr));
 
-	const amountPreview = $derived.by(() => {
-		const trimmed = amountIdr.trim();
-		if (!/^\d+$/.test(trimmed)) return null;
-		const num = Number(trimmed);
-		return Number.isSafeInteger(num) ? formatIdr(num) : null;
-	});
-
-	$effect(() => {
-		if (!open || !deal) return;
-		quoteTitle = `Proposal — ${deal.title}`.slice(0, 200);
-		amountIdr = String(deal.valueIdr);
-		termsSummary = '';
-		status = 'draft';
-	});
+	function clearQuoteDraft(quoteId: number) {
+		const next = { ...draftStatusByQuoteId };
+		delete next[quoteId];
+		draftStatusByQuoteId = next;
+	}
 </script>
 
 <Dialog
@@ -127,29 +112,21 @@
 						<form
 							method="post"
 							action="?/moveDeal"
-							use:enhance={() => {
-								movingToPending = true;
-								return async ({ result, update }) => {
-									await update({ reset: false });
-									movingToPending = false;
-									toastActionResult(result, {
-										errorFallback: 'Gagal memindahkan deal.',
-										action: (d) =>
-											d.locked ? { label: 'Buka Handoff Gate', href: '/app/handoff' } : null
-									});
-									if (result.type === 'success') {
-										onClearPendingTarget?.();
-										open = false;
-									}
-								};
-							}}
+							use:enhance={enhanceWithToast({
+								setPending: (pending) => (movingToPending = pending),
+								errorFallback: 'Gagal memindahkan deal.',
+								action: (data) =>
+									data.locked ? { label: 'Buka Handoff Gate', href: '/app/handoff' } : null,
+								onSuccess: () => {
+									onClearPendingTarget?.();
+									open = false;
+								}
+							})}
 						>
 							<input type="hidden" name="dealId" value={deal.id} />
 							<input type="hidden" name="targetStageId" value={pendingTargetStage.id} />
-							<Button type="submit" variant="blue" size="sm" disabled={movingToPending}>
-								{#if movingToPending}
-									<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-								{:else}
+							<Button type="submit" variant="blue" size="sm" loading={movingToPending}>
+								{#if !movingToPending}
 									<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
 								{/if}
 								<span>Pindahkan ke {pendingTargetStage.name}</span>
@@ -176,6 +153,7 @@
 					<ul class="space-y-3">
 						{#each deal.quotes as quote (quote.id)}
 							{@const meta = quoteStatusMeta[quote.status]}
+							{@const selectedStatus = draftStatusByQuoteId[quote.id] ?? quote.status}
 							<li class="rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs">
 								<div class="flex flex-wrap items-start justify-between gap-3">
 									<div class="min-w-0 flex-1 space-y-1">
@@ -200,23 +178,24 @@
 												method="post"
 												action="?/updateQuoteStatus"
 												class="flex items-center gap-1.5"
-												use:enhance={() => {
-													busyQuoteId = quote.id;
-													return async ({ result, update }) => {
-														await update({ reset: false });
-														busyQuoteId = null;
-														toastActionResult(result, {
-															errorFallback: 'Gagal memperbarui status penawaran.'
-														});
-													};
-												}}
+												use:enhance={enhanceWithToast({
+													setPending: (pending) => (busyQuoteId = pending ? quote.id : null),
+													errorFallback: 'Gagal memperbarui status penawaran.',
+													onSuccess: () => clearQuoteDraft(quote.id)
+												})}
 											>
 												<input type="hidden" name="quoteId" value={quote.id} />
 												<div class="w-32">
 													<Select
 														name="status"
 														items={quoteStatusItems}
-														value={quote.status}
+														value={selectedStatus}
+														onValueChange={(nextStatus) => {
+															draftStatusByQuoteId = {
+																...draftStatusByQuoteId,
+																[quote.id]: nextStatus as QuoteStatus
+															};
+														}}
 														class="min-h-9 rounded-lg px-2.5 text-xs"
 													/>
 												</div>
@@ -224,7 +203,7 @@
 													type="submit"
 													variant="outline"
 													size="sm"
-													disabled={busyQuoteId === quote.id}
+													disabled={busyQuoteId === quote.id || selectedStatus === quote.status}
 													class="min-h-9 px-3 text-xs"
 												>
 													Simpan
@@ -234,16 +213,11 @@
 											<form
 												method="post"
 												action="?/deleteQuote"
-												use:enhance={() => {
-													busyQuoteId = quote.id;
-													return async ({ result, update }) => {
-														await update({ reset: false });
-														busyQuoteId = null;
-														toastActionResult(result, {
-															errorFallback: 'Gagal menghapus penawaran.'
-														});
-													};
-												}}
+												use:enhance={enhanceWithToast({
+													setPending: (pending) => (busyQuoteId = pending ? quote.id : null),
+													errorFallback: 'Gagal menghapus penawaran.',
+													onSuccess: () => clearQuoteDraft(quote.id)
+												})}
 											>
 												<input type="hidden" name="quoteId" value={quote.id} />
 												<Button
@@ -279,19 +253,15 @@
 						method="post"
 						action="?/createQuote"
 						class="space-y-3"
-						use:enhance={() => {
-							adding = true;
-							return async ({ result, update }) => {
-								await update({ reset: false });
-								adding = false;
-								toastActionResult(result, { errorFallback: 'Gagal menambahkan penawaran.' });
-								if (result.type === 'success') {
-									quoteTitle = '';
-									termsSummary = '';
-									status = 'draft';
-								}
-							};
-						}}
+						use:enhance={enhanceWithToast({
+							setPending: (pending) => (adding = pending),
+							errorFallback: 'Gagal menambahkan penawaran.',
+							onSuccess: () => {
+								quoteTitle = '';
+								termsSummary = '';
+								status = 'draft';
+							}
+						})}
 					>
 						<input type="hidden" name="dealId" value={deal.id} />
 
@@ -349,14 +319,11 @@
 						</div>
 
 						<div class="flex justify-end">
-							<Button type="submit" variant="blue" size="sm" disabled={adding}>
-								{#if adding}
-									<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-									<span>Menyimpan...</span>
-								{:else}
+							<Button type="submit" variant="blue" size="sm" loading={adding}>
+								{#if !adding}
 									<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
-									<span>Tambahkan Penawaran</span>
 								{/if}
+								<span>{adding ? 'Menyimpan…' : 'Tambahkan Penawaran'}</span>
 							</Button>
 						</div>
 					</form>

@@ -1,12 +1,26 @@
-export type AccountStatus = 'onboarding' | 'blocked_by_client' | 'active' | 'churned';
-export type HealthStatus = 'green' | 'yellow' | 'red';
-export type TaskOwnerType = 'internal' | 'client';
-export type TaskRequirementType = 'link' | 'form' | 'approval' | 'none';
-export type TaskStatus = 'pending' | 'in_progress' | 'submitted' | 'approved';
-export type TouchpointChannel = 'call' | 'meeting' | 'chat' | 'email';
-export type TouchpointSentiment = 'positive' | 'neutral' | 'negative';
-export type ContractStatus = 'active' | 'renewal_created' | 'renewed' | 'expired';
-export type StakeholderRole = 'decision_maker' | 'daily_operator' | 'billing' | 'technical';
+import type {
+	AccountStatus,
+	ContractStatus,
+	HealthStatus,
+	RequirementType,
+	StakeholderRole,
+	TaskOwnerType,
+	TaskStatus,
+	TouchpointChannel,
+	TouchpointSentiment
+} from '#lib/shared/enums.ts';
+
+export type {
+	AccountStatus,
+	ContractStatus,
+	HealthStatus,
+	RequirementType,
+	StakeholderRole,
+	TaskOwnerType,
+	TaskStatus,
+	TouchpointChannel,
+	TouchpointSentiment
+};
 
 export type AccountRowData = {
 	id: number;
@@ -59,6 +73,13 @@ export type BriefSummary = {
 	reviewerName: string | null;
 } | null;
 
+export type ServicePackageSummary = {
+	id: number;
+	name: string;
+	description: string | null;
+	defaultSlaDays: number;
+} | null;
+
 export type StakeholderRow = {
 	id: number;
 	roleType: StakeholderRole;
@@ -76,13 +97,14 @@ export type TaskRow = {
 	accountId: number;
 	title: string;
 	ownerType: TaskOwnerType;
-	requirementType: TaskRequirementType;
+	requirementType: RequirementType;
 	status: TaskStatus;
 	dueAt: Date;
 	submittedUrl: string | null;
 	submittedText: string | null;
 	completedAt: Date | null;
 	position: number;
+	isOverdue: boolean;
 };
 
 export type BlockerRow = {
@@ -134,95 +156,19 @@ export type SlaPolicySummary = {
 	inactivityHealthDays: number;
 };
 
-export const accountStatusLabels: Record<AccountStatus, string> = {
-	onboarding: 'Onboarding',
-	blocked_by_client: 'Terhambat Klien',
-	active: 'Aktif',
-	churned: 'Churned'
-};
-
-export const accountStatusTones: Record<AccountStatus, 'blue' | 'yellow' | 'green' | 'neutral'> = {
-	onboarding: 'blue',
-	blocked_by_client: 'yellow',
-	active: 'green',
-	churned: 'neutral'
-};
-
-export const healthStatusLabels: Record<HealthStatus, string> = {
-	green: 'Hijau · Sehat',
-	yellow: 'Kuning · Waspada',
-	red: 'Merah · Risiko'
-};
-
-export const healthStatusTones: Record<HealthStatus, 'green' | 'yellow' | 'red'> = {
-	green: 'green',
-	yellow: 'yellow',
-	red: 'red'
-};
-
-export const taskOwnerLabels: Record<TaskOwnerType, string> = {
-	internal: 'Internal',
-	client: 'Klien'
-};
-
-export const requirementTypeLabels: Record<TaskRequirementType, string> = {
-	link: 'Tautan',
-	form: 'Formulir',
-	approval: 'Persetujuan',
-	none: 'Tanpa Bukti'
-};
-
-export const taskStatusLabels: Record<TaskStatus, string> = {
-	pending: 'Menunggu',
-	in_progress: 'Berjalan',
-	submitted: 'Diajukan Klien',
-	approved: 'Disetujui'
-};
-
-export const taskStatusTones: Record<TaskStatus, 'neutral' | 'blue' | 'cyan' | 'green'> = {
-	pending: 'neutral',
-	in_progress: 'blue',
-	submitted: 'cyan',
-	approved: 'green'
-};
-
-export const channelLabels: Record<TouchpointChannel, string> = {
-	call: 'Telepon',
-	meeting: 'Rapat',
-	chat: 'Chat',
-	email: 'Email'
-};
-
-export const sentimentLabels: Record<TouchpointSentiment, string> = {
-	positive: 'Positif',
-	neutral: 'Netral',
-	negative: 'Negatif'
-};
-
-export const sentimentTones: Record<TouchpointSentiment, 'green' | 'neutral' | 'red'> = {
-	positive: 'green',
-	neutral: 'neutral',
-	negative: 'red'
-};
-
-export const contractStatusLabels: Record<ContractStatus, string> = {
-	active: 'Aktif',
-	renewal_created: 'Renewal Dibuat',
-	renewed: 'Diperpanjang',
-	expired: 'Berakhir'
-};
-
-export const contractStatusTones: Record<ContractStatus, 'green' | 'indigo' | 'blue' | 'neutral'> =
-	{
-		active: 'green',
-		renewal_created: 'indigo',
-		renewed: 'blue',
-		expired: 'neutral'
-	};
-
-export const stakeholderRoleLabels: Record<StakeholderRole, string> = {
-	decision_maker: 'Pengambil Keputusan',
-	daily_operator: 'Operator Harian',
-	billing: 'Tagihan / Finance',
-	technical: 'Teknis'
+export type AccountDetailData = {
+	canEdit: boolean;
+	account: AccountRowData;
+	organization: OrganizationSummary;
+	deal: DealSummary;
+	brief: BriefSummary;
+	servicePackage: ServicePackageSummary;
+	accountManager: ManagerOption | null;
+	tasks: TaskRow[];
+	blockers: BlockerRow[];
+	touchpoints: TouchpointRow[];
+	contracts: ContractRow[];
+	stakeholders: StakeholderRow[];
+	managers: ManagerOption[];
+	slaPolicy: SlaPolicySummary;
 };

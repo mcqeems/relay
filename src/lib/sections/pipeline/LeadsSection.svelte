@@ -1,135 +1,112 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { deserialize } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import {
 		ArrowRightIcon,
-		CircleNotchIcon,
 		EnvelopeSimpleIcon,
 		PlusIcon,
 		SparkleIcon,
 		UserPlusIcon
 	} from 'phosphor-svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
-	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Checkbox from '#lib/components/ui/Checkbox.svelte';
-	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import Input from '#lib/components/ui/Input.svelte';
-	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
-	import Textarea from '#lib/components/ui/Textarea.svelte';
-	import { formatDateId, formatIdr } from '#lib/format.ts';
-	import { toastActionResult } from '#lib/toast.ts';
+	import { formatDateId } from '#lib/shared/format.ts';
+	import { leadStatusMeta, toSelectItems } from '#lib/shared/labels.ts';
+	import { notify, toastActionResult } from '#lib/shared/toast.ts';
+	import ConvertLeadDialog from './ConvertLeadDialog.svelte';
+	import CreateLeadDialog from './CreateLeadDialog.svelte';
 	import type {
 		LeadRow,
 		LeadStatus,
-		OrganizationRow,
-		PipelineUserRow,
-		ServicePackageRow
+		OrganizationOption,
+		PipelineUserOption,
+		ServicePackageOption
 	} from './types.ts';
 
-	const leadStatusMeta: Record<LeadStatus, { label: string; tone: BadgeTone }> = {
-		new: { label: 'Baru', tone: 'blue' },
-		qualified: { label: 'Terkualifikasi', tone: 'teal' },
-		converted: { label: 'Terkonversi', tone: 'green' },
-		disqualified: { label: 'Didiskualifikasi', tone: 'neutral' }
-	};
-
-	const editableLeadStatusItems: SelectItem[] = [
-		{ value: 'new', label: 'Baru' },
-		{ value: 'qualified', label: 'Terkualifikasi' },
-		{ value: 'disqualified', label: 'Didiskualifikasi' }
-	];
+	const editableLeadStatusItems: SelectItem[] = toSelectItems(leadStatusMeta, [
+		'new',
+		'qualified',
+		'disqualified'
+	]);
 
 	const filterOptions: Array<{ value: 'all' | LeadStatus; label: string }> = [
 		{ value: 'all', label: 'Semua' },
-		{ value: 'new', label: 'Baru' },
-		{ value: 'qualified', label: 'Terkualifikasi' },
-		{ value: 'converted', label: 'Terkonversi' },
-		{ value: 'disqualified', label: 'Didiskualifikasi' }
+		{ value: 'new', label: leadStatusMeta.new.label },
+		{ value: 'qualified', label: leadStatusMeta.qualified.label },
+		{ value: 'converted', label: leadStatusMeta.converted.label },
+		{ value: 'disqualified', label: leadStatusMeta.disqualified.label }
 	];
 
 	let {
 		leads,
-		orgs,
+		organizations,
 		users,
 		packages,
 		currentUserId,
 		canEdit
 	}: {
 		leads: LeadRow[];
-		orgs: OrganizationRow[];
-		users: PipelineUserRow[];
-		packages: ServicePackageRow[];
+		organizations: OrganizationOption[];
+		users: PipelineUserOption[];
+		packages: ServicePackageOption[];
 		currentUserId: string;
 		canEdit: boolean;
 	} = $props();
 
 	let statusFilter = $state<'all' | LeadStatus>('all');
 	let busyLeadId = $state<number | null>(null);
-
-	// Create Lead dialog state
 	let createOpen = $state(false);
-	let companyName = $state('');
-	let contactName = $state('');
-	let contactEmail = $state('');
-	let source = $state('');
-	let organizationId = $state('none');
-	let ownerId = $state('');
-	let notes = $state('');
-	let creating = $state(false);
-
-	// Convert Lead dialog state
 	let convertOpen = $state(false);
-	let convertingLead = $state<LeadRow | null>(null);
-	let createDeal = $state(true);
-	let dealTitle = $state('');
-	let valueIdr = $state('0');
-	let packageId = $state('none');
-	let converting = $state(false);
+	let convertingLead = $state.raw<LeadRow | null>(null);
 
-	const filteredLeads = $derived(
-		statusFilter === 'all' ? leads : leads.filter((l) => l.status === statusFilter)
-	);
-
-	const orgItems = $derived<SelectItem[]>([
-		{ value: 'none', label: 'Belum tertaut ke organisasi' },
-		...orgs.map((o) => ({ value: String(o.id), label: o.name }))
-	]);
-
-	const ownerItems = $derived<SelectItem[]>(users.map((u) => ({ value: u.id, label: u.name })));
-
-	const packageItems = $derived<SelectItem[]>([
-		{ value: 'none', label: 'Tanpa paket layanan' },
-		...packages.map((p) => ({ value: String(p.id), label: p.name }))
-	]);
-
-	const convertValuePreview = $derived.by(() => {
-		const trimmed = valueIdr.trim();
-		if (!/^\d+$/.test(trimmed)) return null;
-		const num = Number(trimmed);
-		return Number.isSafeInteger(num) ? formatIdr(num) : null;
+	const statusCounts = $derived.by(() => {
+		const counts: Record<'all' | LeadStatus, number> = {
+			all: leads.length,
+			new: 0,
+			qualified: 0,
+			converted: 0,
+			disqualified: 0
+		};
+		for (const item of leads) {
+			counts[item.status] += 1;
+		}
+		return counts;
 	});
 
-	function openCreateDialog() {
-		companyName = '';
-		contactName = '';
-		contactEmail = '';
-		source = '';
-		organizationId = 'none';
-		ownerId = currentUserId;
-		notes = '';
-		createOpen = true;
+	const filteredLeads = $derived(
+		statusFilter === 'all' ? leads : leads.filter((item) => item.status === statusFilter)
+	);
+
+	function openConvertDialog(item: LeadRow) {
+		convertingLead = item;
+		convertOpen = true;
 	}
 
-	function openConvertDialog(lead: LeadRow) {
-		convertingLead = lead;
-		createDeal = true;
-		dealTitle = `Deal — ${lead.companyName}`.slice(0, 200);
-		valueIdr = '0';
-		packageId = packages[0] ? String(packages[0].id) : 'none';
-		convertOpen = true;
+	async function updateLeadStatus(leadId: number, currentStatus: LeadStatus, nextStatus: string) {
+		if (nextStatus === currentStatus || busyLeadId === leadId) return;
+		busyLeadId = leadId;
+		try {
+			const formData = new FormData();
+			formData.set('leadId', String(leadId));
+			formData.set('status', nextStatus);
+
+			const response = await fetch('?/updateLeadStatus', {
+				method: 'POST',
+				body: formData,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const result = deserialize(await response.text());
+			await invalidateAll();
+			toastActionResult(result, { errorFallback: 'Gagal memperbarui status prospek.' });
+		} catch {
+			notify.error('Koneksi gagal saat memperbarui status prospek.');
+		} finally {
+			busyLeadId = null;
+		}
 	}
 </script>
 
@@ -140,34 +117,34 @@
 			role="group"
 			aria-label="Filter status prospek"
 		>
-			{#each filterOptions as opt (opt.value)}
-				{@const count =
-					opt.value === 'all' ? leads.length : leads.filter((l) => l.status === opt.value).length}
+			{#each filterOptions as option (option.value)}
 				<button
 					type="button"
-					onclick={() => (statusFilter = opt.value)}
+					onclick={() => (statusFilter = option.value)}
 					class={[
 						'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-						statusFilter === opt.value
+						statusFilter === option.value
 							? 'border-brand-blue bg-brand-blue text-white'
 							: 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-brand-slate'
-					].join(' ')}
+					]}
 				>
-					<span>{opt.label}</span>
+					<span>{option.label}</span>
 					<span
 						class={[
 							'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold tabular-nums',
-							statusFilter === opt.value ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-						].join(' ')}
+							statusFilter === option.value
+								? 'bg-white/20 text-white'
+								: 'bg-slate-100 text-slate-600'
+						]}
 					>
-						{count}
+						{statusCounts[option.value]}
 					</span>
 				</button>
 			{/each}
 		</div>
 
 		{#if canEdit}
-			<Button type="button" variant="blue" size="sm" onclick={openCreateDialog}>
+			<Button type="button" variant="blue" size="sm" onclick={() => (createOpen = true)}>
 				<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
 				<span>Tambah Prospek</span>
 			</Button>
@@ -186,7 +163,7 @@
 			{/snippet}
 			{#snippet action()}
 				{#if canEdit && statusFilter === 'all'}
-					<Button type="button" variant="blue" size="sm" onclick={openCreateDialog}>
+					<Button type="button" variant="blue" size="sm" onclick={() => (createOpen = true)}>
 						<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
 						<span>Tambah Prospek</span>
 					</Button>
@@ -223,9 +200,7 @@
 										</div>
 									{/if}
 									{#if item.notes}
-										<p class="mt-1 line-clamp-1 max-w-xs text-xs text-slate-500">
-											{item.notes}
-										</p>
+										<p class="mt-1 line-clamp-1 max-w-xs text-xs text-slate-500">{item.notes}</p>
 									{/if}
 								</td>
 								<td class="px-3 py-3.5 align-top text-xs whitespace-nowrap text-slate-600">
@@ -245,53 +220,16 @@
 								</td>
 								<td class="px-3 py-3.5 align-top">
 									{#if canEdit && item.status !== 'converted'}
-										<form
-											method="post"
-											action="?/updateLeadStatus"
-											class="inline-flex items-center"
-											use:enhance={() => {
-												busyLeadId = item.id;
-												return async ({ result, update }) => {
-													await update({ reset: false });
-													busyLeadId = null;
-													toastActionResult(result, {
-														errorFallback: 'Gagal memperbarui status prospek.'
-													});
-												};
-											}}
-										>
-											<input type="hidden" name="leadId" value={item.id} />
-											<input type="hidden" name="status" value={item.status} />
-											<div class="w-36">
-												<Select
-													items={editableLeadStatusItems}
-													value={item.status}
-													disabled={busyLeadId === item.id}
-													onValueChange={(nextStatus) => {
-														if (nextStatus === item.status) return;
-														const formEl = document.getElementById(
-															`lead-status-submit-${item.id}`
-														) as HTMLButtonElement | null;
-														const hiddenInput = formEl?.form?.elements.namedItem(
-															'status'
-														) as HTMLInputElement | null;
-														if (hiddenInput) {
-															hiddenInput.value = nextStatus;
-															formEl?.form?.requestSubmit();
-														}
-													}}
-													class="min-h-9 rounded-lg px-2.5 text-xs"
-												/>
-											</div>
-											<button
-												id={`lead-status-submit-${item.id}`}
-												type="submit"
-												class="sr-only"
-												tabindex="-1"
-											>
-												Simpan status
-											</button>
-										</form>
+										<div class="w-36">
+											<Select
+												items={editableLeadStatusItems}
+												value={item.status}
+												disabled={busyLeadId === item.id}
+												onValueChange={(nextStatus) =>
+													updateLeadStatus(item.id, item.status, nextStatus)}
+												class="min-h-9 rounded-lg px-2.5 text-xs"
+											/>
+										</div>
 									{:else}
 										<Badge tone={meta.tone} dot>{meta.label}</Badge>
 									{/if}
@@ -340,226 +278,5 @@
 	{/if}
 </div>
 
-<Dialog
-	bind:open={createOpen}
-	title="Tambah Prospek Baru"
-	description="Catat calon klien potensial sebelum dikualifikasi atau dikonversi menjadi deal."
-	maxWidth="md"
->
-	<form
-		id="create-lead-form"
-		method="post"
-		action="?/createLead"
-		class="space-y-4"
-		use:enhance={() => {
-			creating = true;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				creating = false;
-				toastActionResult(result, { errorFallback: 'Gagal menambahkan prospek.' });
-				if (result.type === 'success') {
-					createOpen = false;
-				}
-			};
-		}}
-	>
-		<div class="space-y-1.5">
-			<Label for="lead-company">Nama Perusahaan</Label>
-			<Input
-				id="lead-company"
-				name="companyName"
-				bind:value={companyName}
-				placeholder="PT Maju Bersama"
-				maxlength={200}
-				required
-			/>
-		</div>
-
-		<div class="grid gap-4 sm:grid-cols-2">
-			<div class="space-y-1.5">
-				<Label for="lead-contact">Nama Kontak</Label>
-				<Input
-					id="lead-contact"
-					name="contactName"
-					bind:value={contactName}
-					placeholder="Budi Santoso"
-					maxlength={160}
-					required
-				/>
-			</div>
-			<div class="space-y-1.5">
-				<Label for="lead-email">Email Kontak</Label>
-				<Input
-					id="lead-email"
-					name="contactEmail"
-					type="email"
-					bind:value={contactEmail}
-					placeholder="budi@perusahaan.co.id"
-					maxlength={255}
-				/>
-			</div>
-		</div>
-
-		<div class="grid gap-4 sm:grid-cols-2">
-			<div class="space-y-1.5">
-				<Label for="lead-source">Sumber Prospek</Label>
-				<Input
-					id="lead-source"
-					name="source"
-					bind:value={source}
-					placeholder="Referral, LinkedIn, Webinar..."
-					maxlength={100}
-				/>
-			</div>
-			<div class="space-y-1.5">
-				<Label for="lead-owner">Pemilik</Label>
-				<Select id="lead-owner" name="ownerId" items={ownerItems} bind:value={ownerId} />
-			</div>
-		</div>
-
-		<div class="space-y-1.5">
-			<Label for="lead-org">Tautkan Organisasi (Opsional)</Label>
-			<Select id="lead-org" name="organizationId" items={orgItems} bind:value={organizationId} />
-		</div>
-
-		<div class="space-y-1.5">
-			<Label for="lead-notes">Catatan</Label>
-			<Textarea
-				id="lead-notes"
-				name="notes"
-				bind:value={notes}
-				rows={3}
-				placeholder="Kebutuhan awal, estimasi timeline, atau konteks pertemuan..."
-				maxlength={2000}
-			/>
-		</div>
-	</form>
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (createOpen = false)}>
-			Batal
-		</Button>
-		<Button type="submit" form="create-lead-form" variant="blue" size="sm" disabled={creating}>
-			{#if creating}
-				<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-				<span>Menyimpan...</span>
-			{:else}
-				<span>Simpan Prospek</span>
-			{/if}
-		</Button>
-	{/snippet}
-</Dialog>
-
-<Dialog
-	bind:open={convertOpen}
-	title="Konversi Prospek"
-	description={convertingLead
-		? `Ubah ${convertingLead.companyName} menjadi organisasi dan kontak resmi.`
-		: undefined}
-	maxWidth="md"
->
-	{#if convertingLead}
-		<div
-			class="mb-4 rounded-xl border border-slate-200/80 bg-brand-surface/70 px-4 py-3 text-xs leading-relaxed text-slate-700"
-		>
-			Sistem akan menggunakan ulang atau membuat <strong>Organisasi</strong>
-			({convertingLead.companyName}) serta <strong>Kontak</strong> ({convertingLead.contactName})
-			dan menandai prospek sebagai
-			<strong>Terkonversi</strong>.
-		</div>
-
-		<form
-			id="convert-lead-form"
-			method="post"
-			action="?/convertLead"
-			class="space-y-4"
-			use:enhance={() => {
-				converting = true;
-				return async ({ result, update }) => {
-					await update({ reset: false });
-					converting = false;
-					toastActionResult(result, {
-						errorFallback: 'Gagal mengonversi prospek.',
-						action: (d) =>
-							typeof d.organizationId === 'number'
-								? { label: 'Buka Pipeline', href: `/app/pipeline/${d.organizationId}` }
-								: null
-					});
-					if (result.type === 'success') {
-						convertOpen = false;
-					}
-				};
-			}}
-		>
-			<input type="hidden" name="leadId" value={convertingLead.id} />
-
-			<div class="rounded-xl border border-slate-200/80 bg-white p-3.5">
-				<Checkbox
-					id="convert-create-deal"
-					name="createDeal"
-					value="true"
-					bind:checked={createDeal}
-					label="Sekaligus buat deal terbuka di tahap awal pipeline"
-				/>
-			</div>
-
-			{#if createDeal}
-				<div class="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-					<div class="space-y-1.5">
-						<Label for="convert-deal-title">Judul Deal</Label>
-						<Input
-							id="convert-deal-title"
-							name="dealTitle"
-							bind:value={dealTitle}
-							maxlength={200}
-							required
-						/>
-					</div>
-
-					<div class="grid gap-3 sm:grid-cols-2">
-						<div class="space-y-1.5">
-							<Label for="convert-deal-value">Estimasi Nilai (IDR)</Label>
-							<Input
-								id="convert-deal-value"
-								name="valueIdr"
-								type="text"
-								inputmode="numeric"
-								pattern="\d+"
-								bind:value={valueIdr}
-								required
-							/>
-							{#if convertValuePreview}
-								<p class="text-xs text-slate-500">{convertValuePreview}</p>
-							{/if}
-						</div>
-
-						<div class="space-y-1.5">
-							<Label for="convert-deal-package">Paket Layanan</Label>
-							<Select
-								id="convert-deal-package"
-								name="packageId"
-								items={packageItems}
-								bind:value={packageId}
-							/>
-						</div>
-					</div>
-				</div>
-			{/if}
-		</form>
-	{/if}
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (convertOpen = false)}>
-			Batal
-		</Button>
-		<Button type="submit" form="convert-lead-form" variant="teal" size="sm" disabled={converting}>
-			{#if converting}
-				<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-				<span>Mengonversi...</span>
-			{:else}
-				<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
-				<span>Konversi Sekarang</span>
-			{/if}
-		</Button>
-	{/snippet}
-</Dialog>
+<CreateLeadDialog bind:open={createOpen} {organizations} {users} {currentUserId} />
+<ConvertLeadDialog bind:open={convertOpen} lead={convertingLead} {packages} />

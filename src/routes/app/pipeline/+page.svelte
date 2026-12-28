@@ -1,8 +1,8 @@
 <script lang="ts">
 	import PipelineOverviewSection from '#lib/sections/pipeline/PipelineOverviewSection.svelte';
-	import type { PageData } from './$types';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
@@ -15,8 +15,8 @@
 	stages={data.stages}
 	packages={data.packages}
 	users={data.users}
-	orgs={data.orgs}
-	orgSummaries={data.orgSummaries}
+	organizations={data.organizations}
+	organizationSummaries={data.organizationSummaries}
 	overviewStats={data.overviewStats}
 	leads={data.leads}
 />

@@ -1,16 +1,21 @@
+<script module lang="ts">
+	export type DialogMaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ClassValue } from 'svelte/elements';
 	import { Dialog as BitsDialog } from 'bits-ui';
 	import { XIcon } from 'phosphor-svelte';
 	import { fade, scale } from 'svelte/transition';
 
-	type MaxWidth = 'sm' | 'md' | 'lg' | 'xl';
-
-	const maxWidthClasses: Record<MaxWidth, string> = {
+	const maxWidthClasses: Record<DialogMaxWidth, string> = {
 		sm: 'max-w-sm',
 		md: 'max-w-md',
 		lg: 'max-w-lg',
-		xl: 'max-w-xl'
+		xl: 'max-w-xl',
+		'2xl': 'max-w-2xl',
+		'3xl': 'max-w-3xl'
 	};
 
 	let {
@@ -28,11 +33,11 @@
 		open?: boolean;
 		title: string;
 		description?: string;
-		maxWidth?: MaxWidth;
+		maxWidth?: DialogMaxWidth;
 		onOpenChange?: (open: boolean) => void;
 		trigger?: Snippet;
-		triggerClass?: string;
-		class?: string;
+		triggerClass?: ClassValue;
+		class?: ClassValue;
 		children: Snippet;
 		footer?: Snippet;
 	} = $props();
@@ -47,11 +52,11 @@
 
 	<BitsDialog.Portal>
 		<BitsDialog.Overlay forceMount>
-			{#snippet child({ props, open })}
-				{#if open}
+			{#snippet child({ props, open: isOpen })}
+				{#if isOpen}
 					<div
 						{...props}
-						transition:fade={{ duration: 100 }}
+						transition:fade={{ duration: 120 }}
 						class="fixed inset-0 z-50 bg-black/50"
 					></div>
 				{/if}
@@ -59,17 +64,15 @@
 		</BitsDialog.Overlay>
 		<BitsDialog.Content
 			class={[
-				'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white  focus:outline-none',
+				'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white focus:outline-none',
 				maxWidthClasses[maxWidth],
 				className
-			]
-				.filter(Boolean)
-				.join(' ')}
+			]}
 			forceMount
 		>
-			{#snippet child({ props, open })}
-				{#if open}
-					<div {...props} transition:scale={{ delay: 50 }}>
+			{#snippet child({ props, open: isOpen })}
+				{#if isOpen}
+					<div {...props} transition:scale={{ start: 0.96, duration: 150 }}>
 						<div
 							class="flex items-start justify-between gap-4 border-b border-slate-200/80 px-6 py-5"
 						>

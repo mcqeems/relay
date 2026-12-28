@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ClassValue } from 'svelte/elements';
 
 	let {
 		icon,
@@ -12,7 +13,7 @@
 		title: string;
 		description?: string;
 		action?: Snippet;
-		class?: string;
+		class?: ClassValue;
 	} = $props();
 </script>
 
@@ -20,9 +21,7 @@
 	class={[
 		'flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/75 px-6 py-12 text-center',
 		className
-	]
-		.filter(Boolean)
-		.join(' ')}
+	]}
 >
 	{#if icon}
 		<div

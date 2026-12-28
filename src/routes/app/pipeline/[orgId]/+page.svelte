@@ -1,19 +1,19 @@
 <script lang="ts">
-	import OrgPipelineSection from '#lib/sections/pipeline/OrgPipelineSection.svelte';
-	import type { PageData } from './$types';
+	import OrganizationPipelineSection from '#lib/sections/pipeline/OrganizationPipelineSection.svelte';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
-	<title>{data.org.name} — Pipeline — RELAY</title>
+	<title>{data.organization.name} — Pipeline — RELAY</title>
 </svelte:head>
 
-<OrgPipelineSection
+<OrganizationPipelineSection
 	currentUserId={data.user.id}
 	canEdit={data.canEdit}
-	org={data.org}
-	orgStats={data.orgStats}
+	organization={data.organization}
+	stats={data.stats}
 	stages={data.stages}
 	packages={data.packages}
 	users={data.users}

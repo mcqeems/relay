@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ClassValue } from 'svelte/elements';
 	import { Avatar as BitsAvatar } from 'bits-ui';
 
 	type Size = 'sm' | 'md' | 'lg';
@@ -18,14 +19,14 @@
 		name: string;
 		src?: string | null;
 		size?: Size;
-		class?: string;
+		class?: ClassValue;
 	} = $props();
 
 	const initials = $derived.by(() => {
 		const parts = name.trim().split(/\s+/).filter(Boolean);
 		if (parts.length === 0) return '?';
 		if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-		return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+		return `${parts[0][0]}${parts.at(-1)![0]}`.toUpperCase();
 	});
 </script>
 
@@ -34,9 +35,7 @@
 		'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200/80 bg-blue-50 select-none',
 		sizeClasses[size],
 		className
-	]
-		.filter(Boolean)
-		.join(' ')}
+	]}
 >
 	{#if src}
 		<BitsAvatar.Image {src} alt={name} class="size-full object-cover" />

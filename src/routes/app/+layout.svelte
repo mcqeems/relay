@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import {
 		ChartLineUpIcon,
 		GearSixIcon,
@@ -8,9 +7,9 @@
 		RocketLaunchIcon
 	} from 'phosphor-svelte';
 	import AppShell, { type AppNavItem } from '#lib/components/layout/AppShell.svelte';
-	import type { LayoutData } from './$types';
+	import type { LayoutProps } from './$types';
 
-	let { data, children }: { data: LayoutData; children: Snippet } = $props();
+	let { data, children }: LayoutProps = $props();
 
 	const navItems = $derived.by<AppNavItem[]>(() => {
 		const items: AppNavItem[] = [
@@ -50,14 +49,6 @@
 	});
 </script>
 
-<AppShell
-	{navItems}
-	user={{
-		name: data.user.name,
-		email: data.user.email,
-		role: data.user.role,
-		image: data.user.image
-	}}
->
+<AppShell {navItems} user={data.user}>
 	{@render children()}
 </AppShell>

@@ -1,12 +1,18 @@
 <script lang="ts">
-	import type { PageData } from './$types';
 	import SettingsSection from '#lib/sections/settings/SettingsSection.svelte';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
 	<title>Pengaturan — RELAY</title>
 </svelte:head>
 
-<SettingsSection {data} />
+<SettingsSection
+	currentUserId={data.user.id}
+	stages={data.stages}
+	packages={data.packages}
+	slaPolicy={data.slaPolicy}
+	users={data.users}
+/>

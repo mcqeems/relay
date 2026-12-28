@@ -6,40 +6,19 @@
 	import Card from '#lib/components/ui/Card.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
-	import { formatDateId } from '#lib/format.ts';
-	import { toastActionResult } from '#lib/toast.ts';
+	import { formatDateId } from '#lib/shared/format.ts';
+	import { enhanceWithToast } from '#lib/shared/forms.ts';
+	import type { SlaPolicyRow } from './types.ts';
 
-	export type SlaPolicyRow = {
-		id: number;
-		name: string;
-		handoffReviewHours: number;
-		onboardingTargetDays: number;
-		clientDueGraceDays: number;
-		renewalWindowDays: number;
-		inactivityHealthDays: number;
-		updatedAt: string;
-	} | null;
+	let { policy }: { policy: SlaPolicyRow | null } = $props();
 
-	let { policy }: { policy: SlaPolicyRow } = $props();
-
-	let name = $state('Kebijakan SLA Standar');
-	let handoffReviewHours = $state('24');
-	let onboardingTargetDays = $state('14');
-	let clientDueGraceDays = $state('0');
-	let renewalWindowDays = $state('60');
-	let inactivityHealthDays = $state('14');
+	let name = $derived(policy?.name ?? 'Kebijakan SLA Standar');
+	let handoffReviewHours = $derived(String(policy?.handoffReviewHours ?? 24));
+	let onboardingTargetDays = $derived(String(policy?.onboardingTargetDays ?? 14));
+	let clientDueGraceDays = $derived(String(policy?.clientDueGraceDays ?? 0));
+	let renewalWindowDays = $derived(String(policy?.renewalWindowDays ?? 60));
+	let inactivityHealthDays = $derived(String(policy?.inactivityHealthDays ?? 14));
 	let submitting = $state(false);
-
-	$effect(() => {
-		if (policy) {
-			name = policy.name;
-			handoffReviewHours = String(policy.handoffReviewHours);
-			onboardingTargetDays = String(policy.onboardingTargetDays);
-			clientDueGraceDays = String(policy.clientDueGraceDays);
-			renewalWindowDays = String(policy.renewalWindowDays);
-			inactivityHealthDays = String(policy.inactivityHealthDays);
-		}
-	});
 </script>
 
 <Card class="p-6 shadow-sm sm:p-8">
@@ -55,7 +34,9 @@
 			<div>
 				<div class="flex flex-wrap items-center gap-2">
 					<h2 class="text-lg font-extrabold text-brand-slate">Kebijakan SLA Aktif</h2>
-					<Badge tone="green" dot>{policy ? 'Aktif' : 'Belum Dibuat'}</Badge>
+					<Badge tone={policy ? 'green' : 'neutral'} dot>
+						{policy ? 'Aktif' : 'Belum Dibuat'}
+					</Badge>
 				</div>
 				<p class="mt-0.5 text-sm text-slate-600">
 					Parameter ini langsung dipakai oleh mesin evaluasi otomatis, penjedaan SLA, Health Radar,
@@ -74,14 +55,10 @@
 		method="post"
 		action="?/updateSlaPolicy"
 		class="mt-6 space-y-6"
-		use:enhance={() => {
-			submitting = true;
-			return async ({ result, update }) => {
-				submitting = false;
-				toastActionResult(result, { errorFallback: 'Gagal menyimpan kebijakan SLA.' });
-				await update({ reset: false });
-			};
-		}}
+		use:enhance={enhanceWithToast({
+			setPending: (pending) => (submitting = pending),
+			errorFallback: 'Gagal menyimpan kebijakan SLA.'
+		})}
 	>
 		{#if policy}
 			<input type="hidden" name="id" value={policy.id} />
@@ -180,8 +157,10 @@
 		</div>
 
 		<div class="flex justify-end border-t border-slate-200/80 pt-5">
-			<Button type="submit" variant="primaryBlue" size="sm" disabled={submitting}>
-				<FloppyDiskIcon class="size-4" weight="bold" aria-hidden="true" />
+			<Button type="submit" variant="primaryBlue" size="sm" loading={submitting}>
+				{#if !submitting}
+					<FloppyDiskIcon class="size-4" weight="bold" aria-hidden="true" />
+				{/if}
 				<span>{submitting ? 'Menyimpan…' : 'Simpan Kebijakan SLA'}</span>
 			</Button>
 		</div>

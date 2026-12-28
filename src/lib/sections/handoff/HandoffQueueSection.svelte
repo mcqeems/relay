@@ -12,254 +12,101 @@
 		WarningIcon
 	} from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import Button from '#lib/components/ui/Button.svelte';
+	import Button, { type ButtonVariant } from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import KpiCard from '#lib/components/ui/KpiCard.svelte';
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
-	import { formatDateId, formatIdr } from '#lib/format.ts';
+	import type { HandoffStatus } from '#lib/shared/enums.ts';
+	import { formatDateId, formatIdr, formatReviewSlaHint } from '#lib/shared/format.ts';
+	import { handoffStatusMeta } from '#lib/shared/labels.ts';
 	import HandoffBriefDialog from './HandoffBriefDialog.svelte';
-	import {
-		handoffStatusMeta,
-		type HandoffAccountManager,
-		type HandoffPackage,
-		type HandoffQueueItem,
-		type HandoffStatus
-	} from './types.ts';
+	import type { HandoffPageData, HandoffQueueItem } from './types.ts';
 
-	let {
-		user,
-		slaPolicy,
-		items,
-		packages,
-		accountManagers
-	}: {
-		user: {
-			id: string;
-			name: string;
-			role: 'sales' | 'am' | 'admin';
-			canSubmit: boolean;
-			canReview: boolean;
-		};
-		slaPolicy: {
-			handoffReviewHours: number;
-			onboardingTargetDays: number;
-		};
-		items: HandoffQueueItem[];
-		packages: HandoffPackage[];
-		accountManagers: HandoffAccountManager[];
-	} = $props();
+	let { data }: { data: HandoffPageData } = $props();
 
 	let activeTab = $state<'all' | HandoffStatus>('all');
 	let searchQuery = $state('');
 	let selectedDealId = $state<number | null>(null);
 	let dialogOpen = $state(false);
 
-	const counts = $derived({
-		all: items.length,
-		draft: items.filter((i) => i.status === 'draft').length,
-		submitted: items.filter((i) => i.status === 'submitted').length,
-		clarification_requested: items.filter((i) => i.status === 'clarification_requested').length,
-		approved: items.filter((i) => i.status === 'approved').length
+	const counts = $derived.by(() => {
+		const totals = {
+			all: data.items.length,
+			draft: 0,
+			submitted: 0,
+			clarification_requested: 0,
+			approved: 0
+		};
+		for (const item of data.items) {
+			totals[item.status]++;
+		}
+		return totals;
 	});
 
 	const tabItems = $derived<TabItem[]>([
 		{ value: 'all', label: 'Semua', badge: counts.all },
-		{ value: 'draft', label: 'Perlu Brief', badge: counts.draft },
-		{ value: 'submitted', label: 'Menunggu Review', badge: counts.submitted },
+		{ value: 'draft', label: handoffStatusMeta.draft.label, badge: counts.draft },
+		{ value: 'submitted', label: handoffStatusMeta.submitted.label, badge: counts.submitted },
 		{
 			value: 'clarification_requested',
-			label: 'Klarifikasi',
+			label: handoffStatusMeta.clarification_requested.label,
 			badge: counts.clarification_requested
 		},
-		{ value: 'approved', label: 'Disetujui', badge: counts.approved }
+		{ value: 'approved', label: handoffStatusMeta.approved.label, badge: counts.approved }
 	]);
 
 	const selectedItem = $derived(
-		selectedDealId !== null ? (items.find((i) => i.dealId === selectedDealId) ?? null) : null
+		selectedDealId !== null
+			? (data.items.find((item) => item.dealId === selectedDealId) ?? null)
+			: null
 	);
 
-	function filterByTab(tab: string): HandoffQueueItem[] {
-		const q = searchQuery.trim().toLowerCase();
-		return items.filter((item) => {
-			if (tab !== 'all' && item.status !== tab) return false;
-			if (!q) return true;
+	const visibleItems = $derived.by(() => {
+		const query = searchQuery.trim().toLowerCase();
+		return data.items.filter((item) => {
+			if (activeTab !== 'all' && item.status !== activeTab) return false;
+			if (!query) return true;
 			return (
-				item.dealTitle.toLowerCase().includes(q) ||
-				item.organizationName.toLowerCase().includes(q) ||
-				(item.packageName?.toLowerCase().includes(q) ?? false) ||
-				(item.ownerName?.toLowerCase().includes(q) ?? false)
+				item.dealTitle.toLowerCase().includes(query) ||
+				item.organizationName.toLowerCase().includes(query) ||
+				(item.packageName?.toLowerCase().includes(query) ?? false) ||
+				(item.ownerName?.toLowerCase().includes(query) ?? false)
 			);
 		});
-	}
+	});
 
 	function openDeal(dealId: number) {
 		selectedDealId = dealId;
 		dialogOpen = true;
 	}
 
-	function getActionLabel(item: HandoffQueueItem): string {
-		if (item.status === 'draft' && user.canSubmit) return 'Lengkapi Brief';
-		if (item.status === 'clarification_requested' && user.canSubmit) return 'Revisi Brief';
-		if (item.status === 'submitted' && user.canReview) return 'Tinjau Brief';
-		return 'Lihat Detail';
-	}
-
-	function getActionVariant(item: HandoffQueueItem): 'blue' | 'teal' | 'outline' {
-		if (item.status === 'submitted' && user.canReview) return 'teal';
-		if ((item.status === 'draft' || item.status === 'clarification_requested') && user.canSubmit) {
-			return 'blue';
+	function getActionConfig(item: HandoffQueueItem): { label: string; variant: ButtonVariant } {
+		if (item.status === 'draft' && data.permissions.canSubmit) {
+			return { label: 'Lengkapi Brief', variant: 'blue' };
 		}
-		return 'outline';
-	}
-
-	function getReviewSlaHint(
-		submittedAt: string | null
-	): { label: string; overdue: boolean } | null {
-		if (!submittedAt) return null;
-		const elapsedHours = (Date.now() - new Date(submittedAt).getTime()) / 3_600_000;
-		const remaining = slaPolicy.handoffReviewHours - elapsedHours;
-		if (remaining < 0) {
-			return {
-				label: `Lewat SLA ${Math.max(1, Math.round(Math.abs(remaining)))} jam`,
-				overdue: true
-			};
+		if (item.status === 'clarification_requested' && data.permissions.canSubmit) {
+			return { label: 'Revisi Brief', variant: 'blue' };
 		}
-		return { label: `SLA sisa ${Math.max(1, Math.round(remaining))} jam`, overdue: false };
+		if (item.status === 'submitted' && data.permissions.canReview) {
+			return { label: 'Tinjau Brief', variant: 'teal' };
+		}
+		return { label: 'Lihat Detail', variant: 'outline' };
 	}
 </script>
 
-{#snippet queueContent(tabValue: string)}
-	{@const visibleItems = filterByTab(tabValue)}
-	{#if visibleItems.length === 0}
-		<EmptyState
-			title={searchQuery.trim()
-				? 'Tidak ada deal yang cocok dengan pencarian'
-				: 'Belum ada deal di antrean ini'}
-			description={searchQuery.trim()
-				? 'Ubah kata kunci pencarian atau pilih tab status lain.'
-				: 'Deal berstatus Closed-Won otomatis masuk ke gerbang handoff agar tim Sales dan Account Manager selaras.'}
-		>
-			{#snippet icon()}
-				<FileTextIcon class="size-6" weight="duotone" aria-hidden="true" />
-			{/snippet}
-		</EmptyState>
-	{:else}
-		<div class="flex flex-col gap-3">
-			{#each visibleItems as item (item.dealId)}
-				{@const statusMeta = handoffStatusMeta[item.status]}
-				{@const reviewSla = item.status === 'submitted' ? getReviewSlaHint(item.submittedAt) : null}
-				<Card class="p-4 transition-colors hover:bg-slate-100 sm:p-5">
-					<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-						<!-- Left: identity & status -->
-						<div class="min-w-0 flex-1 space-y-2">
-							<div class="flex flex-wrap items-center gap-2">
-								<Badge tone={statusMeta.tone} dot>{statusMeta.label}</Badge>
-								{#if item.isExpansion}
-									<Badge tone="indigo">Ekspansi</Badge>
-								{/if}
-								{#if item.rejectionCount > 0}
-									<Badge tone="yellow">
-										<ArrowCounterClockwiseIcon class="size-3.5" weight="bold" aria-hidden="true" />
-										<span>{item.rejectionCount}× dikembalikan</span>
-									</Badge>
-								{/if}
-								{#if reviewSla}
-									<Badge tone={reviewSla.overdue ? 'red' : 'cyan'}>
-										<ClockCountdownIcon class="size-3.5" aria-hidden="true" />
-										<span>{reviewSla.label}</span>
-									</Badge>
-								{/if}
-							</div>
-
-							<div>
-								<h2 class="text-base font-extrabold tracking-tight text-brand-slate">
-									{item.dealTitle}
-								</h2>
-								<div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-									<span class="font-display text-sm font-bold text-brand-slate tabular-nums">
-										{formatIdr(item.valueIdr)}
-									</span>
-									<span class="text-xs text-slate-500">
-										· Closed-Won {formatDateId(item.closedWonAt)}
-									</span>
-								</div>
-								<div
-									class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
-								>
-									<span class="inline-flex items-center gap-1 font-medium">
-										<BuildingsIcon class="size-3.5 text-slate-400" aria-hidden="true" />
-										{item.organizationName}
-									</span>
-									<span class="inline-flex items-center gap-1">
-										<PackageIcon class="size-3.5 text-slate-400" aria-hidden="true" />
-										{item.packageName ?? 'Paket belum dipilih'}
-									</span>
-									<span class="inline-flex items-center gap-1 tabular-nums">
-										<UsersThreeIcon class="size-3.5 text-slate-400" aria-hidden="true" />
-										{item.stakeholders.length} stakeholder
-									</span>
-								</div>
-							</div>
-
-							{#if item.status === 'clarification_requested' && item.clarificationReason}
-								<p class="flex items-start gap-1.5 rounded-xl text-xs text-amber-900">
-									<WarningIcon
-										class="mt-0.5 size-3.5 shrink-0 text-amber-600"
-										weight="fill"
-										aria-hidden="true"
-									/>
-									<span class="line-clamp-2">{item.clarificationReason}</span>
-								</p>
-							{/if}
-						</div>
-
-						<!-- Right: actions -->
-						<div
-							class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0"
-						>
-							{#if item.status === 'approved' && item.accountId !== null}
-								<a
-									href="/app/accounts/{item.accountId}"
-									class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
-								>
-									<span>Buka Akun</span>
-									<ArrowSquareOutIcon class="size-4" aria-hidden="true" />
-								</a>
-							{/if}
-							<Button
-								type="button"
-								size="sm"
-								variant={getActionVariant(item)}
-								onclick={() => openDeal(item.dealId)}
-							>
-								<span>{getActionLabel(item)}</span>
-								<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
-							</Button>
-						</div>
-					</div>
-				</Card>
-			{/each}
-		</div>
-	{/if}
-{/snippet}
-
 <div class="space-y-6">
-	<!-- Page header -->
-	<header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-		<div class="space-y-1">
-			<h1 class="font-display text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
-				Jembatan Handoff Sales ke AM
-			</h1>
-			<p class="max-w-2xl text-sm leading-relaxed text-slate-600">
-				Pastikan setiap deal Closed-Won memiliki brief lengkap dan stakeholder terpetakan sebelum
-				akun klien diaktifkan.
-			</p>
-		</div>
+	<header class="space-y-1">
+		<h1 class="font-display text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
+			Jembatan Handoff Sales ke AM
+		</h1>
+		<p class="max-w-2xl text-sm leading-relaxed text-slate-600">
+			Pastikan setiap deal Closed-Won memiliki brief lengkap dan stakeholder terpetakan sebelum akun
+			klien diaktifkan.
+		</p>
 	</header>
 
-	<!-- Summary KPI strip -->
 	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		<KpiCard label="Perlu Brief" value={counts.draft} hint="Menunggu kelengkapan Sales" />
 		<KpiCard
@@ -283,27 +130,146 @@
 		/>
 	</div>
 
-	<!-- Tabs + search toolbar -->
 	<Tabs items={tabItems} bind:value={activeTab} class="space-y-4">
-		<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-			<div class="relative w-full sm:w-72">
-				<MagnifyingGlassIcon
-					class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
-					aria-hidden="true"
-				/>
-				<Input
-					type="search"
-					bind:value={searchQuery}
-					placeholder="Cari deal, klien, atau paket..."
-					aria-label="Cari deal di antrean handoff"
-					class="min-h-10 pl-10 text-sm"
-				/>
-			</div>
+		<div class="relative w-full sm:w-72">
+			<MagnifyingGlassIcon
+				class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
+				aria-hidden="true"
+			/>
+			<Input
+				type="search"
+				bind:value={searchQuery}
+				placeholder="Cari deal, klien, atau paket..."
+				aria-label="Cari deal di antrean handoff"
+				class="min-h-10 pl-10 text-sm"
+			/>
 		</div>
 
 		{#each tabItems as tab (tab.value)}
 			<TabsContent value={tab.value} class="focus:outline-none">
-				{@render queueContent(tab.value)}
+				{#if activeTab === tab.value}
+					{#if visibleItems.length === 0}
+						<EmptyState
+							title={searchQuery.trim()
+								? 'Tidak ada deal yang cocok dengan pencarian'
+								: 'Belum ada deal di antrean ini'}
+							description={searchQuery.trim()
+								? 'Ubah kata kunci pencarian atau pilih tab status lain.'
+								: 'Deal berstatus Closed-Won otomatis masuk ke gerbang handoff agar tim Sales dan Account Manager selaras.'}
+						>
+							{#snippet icon()}
+								<FileTextIcon class="size-6" weight="duotone" aria-hidden="true" />
+							{/snippet}
+						</EmptyState>
+					{:else}
+						<div class="flex flex-col gap-3">
+							{#each visibleItems as item (item.dealId)}
+								{@const statusBadge = handoffStatusMeta[item.status]}
+								{@const action = getActionConfig(item)}
+								{@const reviewSla =
+									item.status === 'submitted' && item.reviewElapsedMs !== null
+										? formatReviewSlaHint(data.handoffReviewHours, item.reviewElapsedMs)
+										: null}
+								<Card class="p-4 transition-colors hover:bg-slate-100 sm:p-5">
+									<div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+										<div class="min-w-0 flex-1 space-y-2">
+											<div class="flex flex-wrap items-center gap-2">
+												<Badge tone={statusBadge.tone} dot>{statusBadge.label}</Badge>
+												{#if item.isExpansion}
+													<Badge tone="indigo">Ekspansi</Badge>
+												{/if}
+												{#if item.rejectionCount > 0}
+													<Badge tone="yellow">
+														<ArrowCounterClockwiseIcon
+															class="size-3.5"
+															weight="bold"
+															aria-hidden="true"
+														/>
+														<span>{item.rejectionCount}× dikembalikan</span>
+													</Badge>
+												{/if}
+												{#if reviewSla}
+													<Badge tone={reviewSla.overdue ? 'red' : 'cyan'}>
+														<ClockCountdownIcon class="size-3.5" aria-hidden="true" />
+														<span>{reviewSla.label}</span>
+													</Badge>
+												{/if}
+											</div>
+
+											<div>
+												<h2 class="text-base font-extrabold tracking-tight text-brand-slate">
+													{item.dealTitle}
+												</h2>
+												<div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+													<span
+														class="font-display text-sm font-bold text-brand-slate tabular-nums"
+													>
+														{formatIdr(item.valueIdr)}
+													</span>
+													<span class="text-xs text-slate-500">
+														· Closed-Won {formatDateId(item.closedWonAt)}
+													</span>
+												</div>
+												<div
+													class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600"
+												>
+													<span class="inline-flex items-center gap-1 font-medium">
+														<BuildingsIcon class="size-3.5 text-slate-400" aria-hidden="true" />
+														{item.organizationName}
+													</span>
+													<span class="inline-flex items-center gap-1">
+														<PackageIcon class="size-3.5 text-slate-400" aria-hidden="true" />
+														{item.packageName ?? 'Paket belum dipilih'}
+													</span>
+													<span class="inline-flex items-center gap-1 tabular-nums">
+														<UsersThreeIcon class="size-3.5 text-slate-400" aria-hidden="true" />
+														{item.stakeholders.length} stakeholder
+													</span>
+												</div>
+											</div>
+
+											{#if item.status === 'clarification_requested' && item.clarificationReason}
+												<p class="flex items-start gap-1.5 text-xs text-amber-900">
+													<WarningIcon
+														class="mt-0.5 size-3.5 shrink-0 text-amber-600"
+														weight="fill"
+														aria-hidden="true"
+													/>
+													<span class="line-clamp-2">{item.clarificationReason}</span>
+												</p>
+											{/if}
+										</div>
+
+										<div
+											class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0"
+										>
+											{#if item.status === 'approved' && item.accountId !== null}
+												<Button
+													href="/app/accounts/{item.accountId}"
+													variant="outline"
+													size="sm"
+													class="border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+												>
+													<span>Buka Akun</span>
+													<ArrowSquareOutIcon class="size-4" aria-hidden="true" />
+												</Button>
+											{/if}
+											<Button
+												type="button"
+												size="sm"
+												variant={action.variant}
+												onclick={() => openDeal(item.dealId)}
+											>
+												<span>{action.label}</span>
+												<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
+											</Button>
+										</div>
+									</div>
+								</Card>
+							{/each}
+						</div>
+					{/if}
+				{/if}
 			</TabsContent>
 		{/each}
 	</Tabs>
@@ -312,10 +278,10 @@
 <HandoffBriefDialog
 	bind:open={dialogOpen}
 	item={selectedItem}
-	{packages}
-	{accountManagers}
-	currentUserId={user.id}
-	canSubmit={user.canSubmit}
-	canReview={user.canReview}
-	handoffReviewHours={slaPolicy.handoffReviewHours}
+	packages={data.packages}
+	accountManagers={data.accountManagers}
+	currentUserId={data.user.id}
+	canSubmit={data.permissions.canSubmit}
+	canReview={data.permissions.canReview}
+	handoffReviewHours={data.handoffReviewHours}
 />

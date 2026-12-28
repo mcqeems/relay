@@ -1,99 +1,41 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { PencilSimpleIcon, PlusIcon, TrashIcon } from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Checkbox from '#lib/components/ui/Checkbox.svelte';
-	import Dialog from '#lib/components/ui/Dialog.svelte';
+	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
-	import Input from '#lib/components/ui/Input.svelte';
-	import Label from '#lib/components/ui/Label.svelte';
-	import { toastActionResult } from '#lib/toast.ts';
-
-	export type StageRow = {
-		id: number;
-		name: string;
-		slug: string;
-		position: number;
-		requiresQuote: boolean;
-		isClosedWon: boolean;
-		isClosedLost: boolean;
-		defaultProbability: number;
-		dealCount: number;
-	};
+	import StageFormDialog from './StageFormDialog.svelte';
+	import type { StageRow } from './types.ts';
 
 	let { stages }: { stages: StageRow[] } = $props();
 
-	let createOpen = $state(false);
-	let editOpen = $state(false);
+	let formOpen = $state(false);
+	let formMode = $state<'create' | 'edit'>('create');
+	let editingStage = $state.raw<StageRow | null>(null);
+
 	let deleteOpen = $state(false);
-	let submitting = $state(false);
+	let deletingStage = $state.raw<StageRow | null>(null);
 
-	let createName = $state('');
-	let createSlug = $state('');
-	let createPosition = $state('0');
-	let createProbability = $state('20');
-	let createRequiresQuote = $state(false);
-	let createIsClosedWon = $state(false);
-	let createIsClosedLost = $state(false);
+	const nextPosition = $derived(
+		stages.length > 0 ? Math.max(...stages.map((stage) => stage.position)) + 1 : 0
+	);
 
-	let editingStage = $state<StageRow | null>(null);
-	let editName = $state('');
-	let editSlug = $state('');
-	let editPosition = $state('0');
-	let editProbability = $state('20');
-	let editRequiresQuote = $state(false);
-	let editIsClosedWon = $state(false);
-	let editIsClosedLost = $state(false);
-
-	let deletingStage = $state<StageRow | null>(null);
-
-	const triggerBtnClass =
-		'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-relay-blue px-4 text-sm font-semibold text-white shadow-sm transition-all hover:opacity-90 active:scale-[0.99]';
-
-	function resetCreateForm() {
-		const nextPos = stages.length > 0 ? Math.max(...stages.map((s) => s.position)) + 1 : 0;
-		createName = '';
-		createSlug = '';
-		createPosition = String(nextPos);
-		createProbability = '20';
-		createRequiresQuote = false;
-		createIsClosedWon = false;
-		createIsClosedLost = false;
+	function openCreate() {
+		formMode = 'create';
+		editingStage = null;
+		formOpen = true;
 	}
 
 	function openEdit(stage: StageRow) {
+		formMode = 'edit';
 		editingStage = stage;
-		editName = stage.name;
-		editSlug = stage.slug;
-		editPosition = String(stage.position);
-		editProbability = String(stage.defaultProbability);
-		editRequiresQuote = stage.requiresQuote;
-		editIsClosedWon = stage.isClosedWon;
-		editIsClosedLost = stage.isClosedLost;
-		editOpen = true;
+		formOpen = true;
 	}
 
 	function openDelete(stage: StageRow) {
 		deletingStage = stage;
 		deleteOpen = true;
-	}
-
-	function handleCreateWonChange(checked: boolean) {
-		if (checked) createIsClosedLost = false;
-	}
-
-	function handleCreateLostChange(checked: boolean) {
-		if (checked) createIsClosedWon = false;
-	}
-
-	function handleEditWonChange(checked: boolean) {
-		if (checked) editIsClosedLost = false;
-	}
-
-	function handleEditLostChange(checked: boolean) {
-		if (checked) editIsClosedWon = false;
 	}
 </script>
 
@@ -109,129 +51,10 @@
 			</p>
 		</div>
 
-		<Dialog
-			bind:open={createOpen}
-			title="Tambah Tahapan Pipeline"
-			description="Definisikan kolom baru pada pipeline penjualan RELAY."
-			onOpenChange={(open) => {
-				if (open) resetCreateForm();
-			}}
-			triggerClass={triggerBtnClass}
-		>
-			{#snippet trigger()}
-				<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
-				<span>Tambah Tahapan</span>
-			{/snippet}
-
-			<form
-				id="create-stage-form"
-				method="post"
-				action="?/createStage"
-				class="space-y-4"
-				use:enhance={() => {
-					submitting = true;
-					return async ({ result, update }) => {
-						submitting = false;
-						toastActionResult(result, { errorFallback: 'Gagal menambahkan tahapan.' });
-						if (result.type === 'success') {
-							createOpen = false;
-						}
-						await update({ reset: false });
-					};
-				}}
-			>
-				<div class="space-y-1.5">
-					<Label for="create-stage-name">Nama Tahapan</Label>
-					<Input
-						id="create-stage-name"
-						name="name"
-						bind:value={createName}
-						placeholder="Contoh: Negosiasi Legal"
-						maxlength={100}
-						required
-					/>
-				</div>
-
-				<div class="space-y-1.5">
-					<Label for="create-stage-slug">Slug Unik</Label>
-					<Input
-						id="create-stage-slug"
-						name="slug"
-						bind:value={createSlug}
-						placeholder="Otomatis dari nama jika dikosongkan"
-						pattern="[a-z0-9]+(-[a-z0-9]+)*"
-						maxlength={64}
-					/>
-					<p class="text-xs text-slate-500">Hanya huruf kecil, angka, dan tanda hubung.</p>
-				</div>
-
-				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					<div class="space-y-1.5">
-						<Label for="create-stage-position">Urutan Posisi</Label>
-						<Input
-							id="create-stage-position"
-							name="position"
-							type="number"
-							min={0}
-							max={999}
-							bind:value={createPosition}
-							required
-						/>
-					</div>
-					<div class="space-y-1.5">
-						<Label for="create-stage-prob">Probabilitas Default (%)</Label>
-						<Input
-							id="create-stage-prob"
-							name="defaultProbability"
-							type="number"
-							min={0}
-							max={100}
-							bind:value={createProbability}
-							required
-						/>
-					</div>
-				</div>
-
-				<div class="space-y-2.5 rounded-xl border border-slate-200/80 bg-brand-surface/70 p-4">
-					<input
-						type="hidden"
-						name="requiresQuote"
-						value={createRequiresQuote ? 'true' : 'false'}
-					/>
-					<Checkbox
-						bind:checked={createRequiresQuote}
-						label="Wajib memiliki Proposal/Quote sebelum masuk tahapan ini"
-					/>
-					<input type="hidden" name="isClosedWon" value={createIsClosedWon ? 'true' : 'false'} />
-					<Checkbox
-						bind:checked={createIsClosedWon}
-						onCheckedChange={handleCreateWonChange}
-						label="Tandai sebagai Closed-Won (memicu Handoff Gate)"
-					/>
-					<input type="hidden" name="isClosedLost" value={createIsClosedLost ? 'true' : 'false'} />
-					<Checkbox
-						bind:checked={createIsClosedLost}
-						onCheckedChange={handleCreateLostChange}
-						label="Tandai sebagai Closed-Lost"
-					/>
-				</div>
-			</form>
-
-			{#snippet footer()}
-				<Button type="button" variant="outline" size="sm" onclick={() => (createOpen = false)}>
-					Batal
-				</Button>
-				<Button
-					type="submit"
-					form="create-stage-form"
-					variant="primaryBlue"
-					size="sm"
-					disabled={submitting}
-				>
-					{submitting ? 'Menyimpan…' : 'Simpan Tahapan'}
-				</Button>
-			{/snippet}
-		</Dialog>
+		<Button type="button" variant="primaryBlue" size="sm" onclick={openCreate}>
+			<PlusIcon class="size-4" weight="bold" aria-hidden="true" />
+			<span>Tambah Tahapan</span>
+		</Button>
 	</div>
 
 	{#if stages.length === 0}
@@ -251,7 +74,7 @@
 						<th class="px-6 py-3.5">Posisi</th>
 						<th class="px-4 py-3.5">Tahapan</th>
 						<th class="px-4 py-3.5">Probabilitas</th>
-						<th class="px-4 py-3.5">Aturan & Status</th>
+						<th class="px-4 py-3.5">Aturan &amp; Status</th>
 						<th class="px-4 py-3.5">Deal Aktif</th>
 						<th class="px-6 py-3.5 text-right">Aksi</th>
 					</tr>
@@ -318,169 +141,34 @@
 	{/if}
 </Card>
 
-<Dialog
-	bind:open={editOpen}
-	title="Ubah Tahapan Pipeline"
-	description={editingStage ? `Perbarui pengaturan untuk "${editingStage.name}".` : undefined}
->
-	{#if editingStage}
-		<form
-			id="edit-stage-form"
-			method="post"
-			action="?/updateStage"
-			class="space-y-4"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ result, update }) => {
-					submitting = false;
-					toastActionResult(result, { errorFallback: 'Gagal memperbarui tahapan.' });
-					if (result.type === 'success') {
-						editOpen = false;
-					}
-					await update({ reset: false });
-				};
-			}}
-		>
-			<input type="hidden" name="id" value={editingStage.id} />
+<StageFormDialog bind:open={formOpen} mode={formMode} stage={editingStage} {nextPosition} />
 
-			<div class="space-y-1.5">
-				<Label for="edit-stage-name">Nama Tahapan</Label>
-				<Input id="edit-stage-name" name="name" bind:value={editName} maxlength={100} required />
-			</div>
-
-			<div class="space-y-1.5">
-				<Label for="edit-stage-slug">Slug Unik</Label>
-				<Input
-					id="edit-stage-slug"
-					name="slug"
-					bind:value={editSlug}
-					pattern="[a-z0-9]+(-[a-z0-9]+)*"
-					maxlength={64}
-					required
-				/>
-			</div>
-
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div class="space-y-1.5">
-					<Label for="edit-stage-position">Urutan Posisi</Label>
-					<Input
-						id="edit-stage-position"
-						name="position"
-						type="number"
-						min={0}
-						max={999}
-						bind:value={editPosition}
-						required
-					/>
-				</div>
-				<div class="space-y-1.5">
-					<Label for="edit-stage-prob">Probabilitas Default (%)</Label>
-					<Input
-						id="edit-stage-prob"
-						name="defaultProbability"
-						type="number"
-						min={0}
-						max={100}
-						bind:value={editProbability}
-						required
-					/>
-				</div>
-			</div>
-
-			<div class="space-y-2.5 rounded-xl border border-slate-200/80 bg-brand-surface/70 p-4">
-				<input type="hidden" name="requiresQuote" value={editRequiresQuote ? 'true' : 'false'} />
-				<Checkbox
-					bind:checked={editRequiresQuote}
-					label="Wajib memiliki Proposal/Quote sebelum masuk tahapan ini"
-				/>
-				<input type="hidden" name="isClosedWon" value={editIsClosedWon ? 'true' : 'false'} />
-				<Checkbox
-					bind:checked={editIsClosedWon}
-					onCheckedChange={handleEditWonChange}
-					label="Tandai sebagai Closed-Won (memicu Handoff Gate)"
-				/>
-				<input type="hidden" name="isClosedLost" value={editIsClosedLost ? 'true' : 'false'} />
-				<Checkbox
-					bind:checked={editIsClosedLost}
-					onCheckedChange={handleEditLostChange}
-					label="Tandai sebagai Closed-Lost"
-				/>
-			</div>
-		</form>
-	{/if}
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (editOpen = false)}>
-			Batal
-		</Button>
-		<Button
-			type="submit"
-			form="edit-stage-form"
-			variant="primaryBlue"
-			size="sm"
-			disabled={submitting}
-		>
-			{submitting ? 'Menyimpan…' : 'Simpan Perubahan'}
-		</Button>
-	{/snippet}
-</Dialog>
-
-<Dialog
+<ConfirmDeleteDialog
 	bind:open={deleteOpen}
 	title="Hapus Tahapan Pipeline"
-	maxWidth="sm"
 	description={deletingStage
 		? `Konfirmasi penghapusan tahapan "${deletingStage.name}".`
 		: undefined}
+	action="?/deleteStage"
+	confirmLabel="Hapus Tahapan"
+	errorFallback="Tahapan tidak dapat dihapus."
+	onSuccess={() => {
+		deletingStage = null;
+	}}
 >
 	{#if deletingStage}
-		<form
-			id="delete-stage-form"
-			method="post"
-			action="?/deleteStage"
-			class="space-y-4"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ result, update }) => {
-					submitting = false;
-					toastActionResult(result, { errorFallback: 'Tahapan tidak dapat dihapus.' });
-					if (result.type === 'success') {
-						deleteOpen = false;
-					}
-					await update({ reset: false });
-				};
-			}}
-		>
-			<input type="hidden" name="id" value={deletingStage.id} />
+		<input type="hidden" name="id" value={deletingStage.id} />
 
-			{#if deletingStage.dealCount > 0}
-				<div
-					class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-				>
-					Tahapan ini masih digunakan oleh <strong>{deletingStage.dealCount} deal</strong>. Sistem
-					akan menolak penghapusan sampai semua deal dipindahkan ke tahapan lain.
-				</div>
-			{:else}
-				<p class="text-sm leading-relaxed text-slate-600">
-					Tahapan <strong class="text-brand-slate">{deletingStage.name}</strong> tidak memiliki deal terkait
-					dan akan dihapus secara permanen.
-				</p>
-			{/if}
-		</form>
+		{#if deletingStage.dealCount > 0}
+			<div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+				Tahapan ini masih digunakan oleh <strong>{deletingStage.dealCount} deal</strong>. Sistem
+				akan menolak penghapusan sampai semua deal dipindahkan ke tahapan lain.
+			</div>
+		{:else}
+			<p class="text-sm leading-relaxed text-slate-600">
+				Tahapan <strong class="text-brand-slate">{deletingStage.name}</strong> tidak memiliki deal terkait
+				dan akan dihapus secara permanen.
+			</p>
+		{/if}
 	{/if}
-
-	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (deleteOpen = false)}>
-			Batal
-		</Button>
-		<Button
-			type="submit"
-			form="delete-stage-form"
-			size="sm"
-			class="bg-rose-600 text-white hover:bg-rose-700"
-			disabled={submitting}
-		>
-			{submitting ? 'Menghapus…' : 'Hapus Tahapan'}
-		</Button>
-	{/snippet}
-</Dialog>
+</ConfirmDeleteDialog>

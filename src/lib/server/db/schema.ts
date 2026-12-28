@@ -13,6 +13,35 @@ import {
 	varchar
 } from 'drizzle-orm/mysql-core';
 import { user } from './auth.schema';
+import {
+	accountStatusValues,
+	contractStatusValues,
+	handoffStatusValues,
+	healthStatusValues,
+	leadStatusValues,
+	quoteStatusValues,
+	requirementTypeValues,
+	stakeholderRoleValues,
+	taskOwnerTypeValues,
+	taskStatusValues,
+	touchpointChannelValues,
+	touchpointSentimentValues
+} from '../../shared/enums';
+
+export {
+	accountStatusValues,
+	contractStatusValues,
+	handoffStatusValues,
+	healthStatusValues,
+	leadStatusValues,
+	quoteStatusValues,
+	requirementTypeValues,
+	stakeholderRoleValues,
+	taskOwnerTypeValues,
+	taskStatusValues,
+	touchpointChannelValues,
+	touchpointSentimentValues
+};
 
 // ── Admin & Config ───────────────────────────────────────────────────────────
 
@@ -39,9 +68,6 @@ export const servicePackage = mysqlTable('service_package', {
 	defaultSlaDays: int('default_sla_days').notNull().default(14),
 	createdAt: timestamp('created_at', { fsp: 3 }).defaultNow().notNull()
 });
-
-export const taskOwnerTypeValues = ['internal', 'client'] as const;
-export const requirementTypeValues = ['link', 'form', 'approval', 'none'] as const;
 
 export const packageTaskTemplate = mysqlTable(
 	'package_task_template',
@@ -102,8 +128,6 @@ export const contact = mysqlTable(
 	(t) => [index('contact_org_idx').on(t.organizationId)]
 );
 
-export const leadStatusValues = ['new', 'qualified', 'converted', 'disqualified'] as const;
-
 export const lead = mysqlTable(
 	'lead',
 	{
@@ -163,8 +187,6 @@ export const deal = mysqlTable(
 	]
 );
 
-export const quoteStatusValues = ['draft', 'sent', 'accepted'] as const;
-
 export const proposalQuote = mysqlTable(
 	'proposal_quote',
 	{
@@ -182,13 +204,6 @@ export const proposalQuote = mysqlTable(
 );
 
 // ── Domain 2: The Handoff Bridge ─────────────────────────────────────────────
-
-export const handoffStatusValues = [
-	'draft',
-	'submitted',
-	'clarification_requested',
-	'approved'
-] as const;
 
 export const handoffBrief = mysqlTable(
 	'handoff_brief',
@@ -223,13 +238,6 @@ export const handoffBrief = mysqlTable(
 	(t) => [index('handoff_status_idx').on(t.status)]
 );
 
-export const stakeholderRoleValues = [
-	'decision_maker',
-	'daily_operator',
-	'billing',
-	'technical'
-] as const;
-
 export const dealStakeholder = mysqlTable(
 	'deal_stakeholder',
 	{
@@ -250,14 +258,6 @@ export const dealStakeholder = mysqlTable(
 );
 
 // ── Domain 3: Onboarding & Client Portal ─────────────────────────────────────
-
-export const accountStatusValues = [
-	'onboarding',
-	'blocked_by_client',
-	'active',
-	'churned'
-] as const;
-export const healthStatusValues = ['green', 'yellow', 'red'] as const;
 
 export const clientAccount = mysqlTable(
 	'client_account',
@@ -297,8 +297,6 @@ export const clientAccount = mysqlTable(
 		index('client_account_health_idx').on(t.healthStatus)
 	]
 );
-
-export const taskStatusValues = ['pending', 'in_progress', 'submitted', 'approved'] as const;
 
 export const onboardingTask = mysqlTable(
 	'onboarding_task',
@@ -342,9 +340,6 @@ export const accountBlocker = mysqlTable(
 
 // ── Domain 4: Account Health & Expansion Engine ──────────────────────────────
 
-export const touchpointChannelValues = ['call', 'meeting', 'chat', 'email'] as const;
-export const touchpointSentimentValues = ['positive', 'neutral', 'negative'] as const;
-
 export const touchpointLog = mysqlTable(
 	'touchpoint_log',
 	{
@@ -362,8 +357,6 @@ export const touchpointLog = mysqlTable(
 	},
 	(t) => [index('touchpoint_account_idx').on(t.accountId, t.occurredAt)]
 );
-
-export const contractStatusValues = ['active', 'renewal_created', 'renewed', 'expired'] as const;
 
 export const contract = mysqlTable(
 	'contract',

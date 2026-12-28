@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button as BitsButton, type Input as BitsInput } from 'bits-ui';
-	import { Eye, EyeSlash } from 'phosphor-svelte';
+	import { EyeIcon, EyeSlashIcon } from 'phosphor-svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 
 	let {
@@ -19,7 +19,7 @@
 		bind:ref
 		{...restProps}
 		type={visible ? 'text' : 'password'}
-		class={['pr-12', className].filter(Boolean).join(' ')}
+		class={['pr-12', className]}
 	/>
 	<BitsButton.Root
 		type="button"
@@ -29,9 +29,9 @@
 		class="absolute inset-y-0 right-0 inline-flex w-11 cursor-pointer items-center justify-center rounded-r-xl text-slate-500 transition-colors hover:text-brand-slate focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-blue"
 	>
 		{#if visible}
-			<EyeSlash class="size-5" aria-hidden="true" />
+			<EyeSlashIcon class="size-5" aria-hidden="true" />
 		{:else}
-			<Eye class="size-5" aria-hidden="true" />
+			<EyeIcon class="size-5" aria-hidden="true" />
 		{/if}
 	</BitsButton.Root>
 </div>

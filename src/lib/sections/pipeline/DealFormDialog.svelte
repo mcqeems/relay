@@ -1,36 +1,24 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import {
-		ArrowRightIcon,
-		CircleNotchIcon,
-		LockIcon,
-		TrashIcon,
-		WarningCircleIcon
-	} from 'phosphor-svelte';
-	import Badge, { type BadgeTone } from '#lib/components/ui/Badge.svelte';
+	import { ArrowRightIcon, LockIcon, TrashIcon, WarningCircleIcon } from 'phosphor-svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Checkbox from '#lib/components/ui/Checkbox.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
-	import { formatDateId, formatIdr } from '#lib/format.ts';
-	import { toastActionResult } from '#lib/toast.ts';
+	import { formatDateId, formatIdrInputPreview } from '#lib/shared/format.ts';
+	import { enhanceWithToast } from '#lib/shared/forms.ts';
+	import { handoffStatusMeta } from '#lib/shared/labels.ts';
 	import type {
-		HandoffStatus,
-		OrganizationRow,
+		OrganizationOption,
 		PipelineDealRow,
 		PipelineStageRow,
-		PipelineUserRow,
-		ServicePackageRow
+		PipelineUserOption,
+		ServicePackageOption
 	} from './types.ts';
-
-	const handoffMeta: Record<HandoffStatus, { label: string; tone: BadgeTone }> = {
-		draft: { label: 'Draf Handoff', tone: 'yellow' },
-		submitted: { label: 'Menunggu Review AM', tone: 'blue' },
-		clarification_requested: { label: 'Perlu Klarifikasi', tone: 'red' },
-		approved: { label: 'Handoff Disetujui', tone: 'green' }
-	};
 
 	let {
 		open = $bindable(false),
@@ -40,10 +28,9 @@
 		currentUserId,
 		stages,
 		packages,
-		orgs,
+		organizations = [],
 		users,
-		lockedOrganization = null,
-		onSaved
+		lockedOrganization = null
 	}: {
 		open?: boolean;
 		mode: 'create' | 'edit';
@@ -51,36 +38,96 @@
 		canEdit: boolean;
 		currentUserId: string;
 		stages: PipelineStageRow[];
-		packages: ServicePackageRow[];
-		orgs: OrganizationRow[];
-		users: PipelineUserRow[];
-		lockedOrganization?: { id: number; name: string } | null;
-		onSaved?: () => void;
+		packages: ServicePackageOption[];
+		organizations?: OrganizationOption[];
+		users: PipelineUserOption[];
+		lockedOrganization?: OrganizationOption | null;
 	} = $props();
 
-	let title = $state('');
-	let organizationId = $state('');
-	let packageId = $state('none');
-	let stageId = $state('');
-	let ownerId = $state('');
-	let valueIdr = $state('0');
-	let probability = $state('20');
-	let expectedCloseDate = $state('');
-	let isExpansion = $state(false);
+	const sessionKey = $derived(open ? `${mode}:${deal?.id ?? 'new'}` : null);
+	const creatableStages = $derived(
+		stages.filter((stage) => !stage.requiresQuote && !stage.isClosedWon)
+	);
+	const defaultStage = $derived(
+		creatableStages.find((stage) => !stage.isClosedLost) ?? creatableStages[0] ?? stages[0] ?? null
+	);
+
+	let title = $derived(
+		sessionKey === null ? '' : untrack(() => (mode === 'edit' && deal ? deal.title : ''))
+	);
+	let organizationId = $derived(
+		sessionKey === null
+			? ''
+			: untrack(() => {
+					if (mode === 'edit' && deal) return String(deal.organizationId);
+					if (lockedOrganization) return String(lockedOrganization.id);
+					return organizations[0] ? String(organizations[0].id) : '';
+				})
+	);
+	let packageId = $derived(
+		sessionKey === null
+			? 'none'
+			: untrack(() => {
+					if (mode === 'edit' && deal) {
+						return deal.packageId !== null ? String(deal.packageId) : 'none';
+					}
+					return packages[0] ? String(packages[0].id) : 'none';
+				})
+	);
+	let stageId = $derived(
+		sessionKey === null
+			? ''
+			: untrack(() => {
+					if (mode === 'edit' && deal) return String(deal.stageId);
+					return defaultStage ? String(defaultStage.id) : '';
+				})
+	);
+	let ownerId = $derived(
+		sessionKey === null
+			? ''
+			: untrack(() => (mode === 'edit' && deal ? (deal.ownerId ?? 'none') : currentUserId))
+	);
+	let valueIdr = $derived(
+		sessionKey === null
+			? '0'
+			: untrack(() => (mode === 'edit' && deal ? String(deal.valueIdr) : '0'))
+	);
+	let probability = $derived(
+		sessionKey === null
+			? '20'
+			: untrack(() => {
+					if (mode === 'edit' && deal) return String(deal.probability);
+					return defaultStage ? String(defaultStage.defaultProbability) : '20';
+				})
+	);
+	let expectedCloseDate = $derived(
+		sessionKey === null
+			? ''
+			: untrack(() => (mode === 'edit' && deal ? (deal.expectedCloseDate ?? '') : ''))
+	);
+	let isExpansion = $derived(
+		sessionKey === null
+			? false
+			: untrack(() => (mode === 'edit' && deal ? deal.isExpansion : false))
+	);
+	let confirmDelete = $derived(sessionKey === null ? false : untrack(() => false));
 	let submitting = $state(false);
 	let deleting = $state(false);
-	let confirmDelete = $state(false);
 
 	const isLocked = $derived(mode === 'edit' && Boolean(deal?.isLocked));
 	const isReadOnly = $derived(!canEdit || isLocked);
+	const hasClientAccount = $derived(
+		deal?.clientAccountId !== null && deal?.clientAccountId !== undefined
+	);
 	const canDelete = $derived(
-		mode === 'edit' && canEdit && Boolean(deal) && !deal?.isLocked && !deal?.hasClientAccount
+		mode === 'edit' && canEdit && Boolean(deal) && !deal?.isLocked && !hasClientAccount
+	);
+	const missingOrganizations = $derived(
+		mode === 'create' && !lockedOrganization && organizations.length === 0
 	);
 
-	const creatableStages = $derived(stages.filter((s) => !s.requiresQuote && !s.isClosedWon));
-
-	const orgItems = $derived<SelectItem[]>(
-		orgs.map((org) => ({ value: String(org.id), label: org.name }))
+	const organizationItems = $derived<SelectItem[]>(
+		organizations.map((org) => ({ value: String(org.id), label: org.name }))
 	);
 
 	const packageItems = $derived<SelectItem[]>([
@@ -97,52 +144,13 @@
 
 	const ownerItems = $derived<SelectItem[]>([
 		{ value: 'none', label: 'Belum ditentukan' },
-		...users.map((u) => ({ value: u.id, label: u.name }))
+		...users.map((member) => ({ value: member.id, label: member.name }))
 	]);
 
-	const parsedValuePreview = $derived.by(() => {
-		const trimmed = valueIdr.trim();
-		if (!/^\d+$/.test(trimmed)) return null;
-		const num = Number(trimmed);
-		return Number.isSafeInteger(num) ? formatIdr(num) : null;
-	});
-
-	$effect(() => {
-		if (!open) return;
-		confirmDelete = false;
-		deleting = false;
-
-		if (mode === 'edit' && deal) {
-			title = deal.title;
-			organizationId = String(deal.organizationId);
-			packageId = deal.packageId !== null ? String(deal.packageId) : 'none';
-			stageId = String(deal.stageId);
-			ownerId = deal.ownerId ?? 'none';
-			valueIdr = String(deal.valueIdr);
-			probability = String(deal.probability);
-			expectedCloseDate = deal.expectedCloseDate ?? '';
-			isExpansion = deal.isExpansion;
-		} else {
-			const defaultStage =
-				creatableStages.find((s) => !s.isClosedLost) ?? creatableStages[0] ?? stages[0];
-			title = '';
-			organizationId = lockedOrganization
-				? String(lockedOrganization.id)
-				: orgs[0]
-					? String(orgs[0].id)
-					: '';
-			packageId = packages[0] ? String(packages[0].id) : 'none';
-			stageId = defaultStage ? String(defaultStage.id) : '';
-			ownerId = currentUserId;
-			valueIdr = '0';
-			probability = defaultStage ? String(defaultStage.defaultProbability) : '20';
-			expectedCloseDate = '';
-			isExpansion = false;
-		}
-	});
+	const valuePreview = $derived(formatIdrInputPreview(valueIdr));
 
 	function handleStageChange(nextId: string) {
-		const found = stages.find((s) => String(s.id) === nextId);
+		const found = stages.find((stage) => String(stage.id) === nextId);
 		if (found) {
 			probability = String(found.isClosedLost ? 0 : found.defaultProbability);
 		}
@@ -160,7 +168,7 @@
 	maxWidth="lg"
 >
 	{#if isLocked && deal}
-		{@const handoff = deal.handoffStatus ? handoffMeta[deal.handoffStatus] : null}
+		{@const handoff = deal.handoffStatus ? handoffStatusMeta[deal.handoffStatus] : null}
 		<div
 			role="status"
 			class="mb-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-900"
@@ -215,7 +223,7 @@
 		</div>
 	{/if}
 
-	{#if mode === 'create' && !lockedOrganization && orgs.length === 0}
+	{#if missingOrganizations}
 		<div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
 			Belum ada organisasi terdaftar. Tambahkan organisasi terlebih dahulu sebelum membuat deal.
 		</div>
@@ -225,27 +233,20 @@
 			method="post"
 			action={mode === 'create' ? '?/createDeal' : '?/updateDeal'}
 			class="space-y-4"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ result, update }) => {
-					await update({ reset: false });
-					submitting = false;
-					toastActionResult(result, {
-						errorFallback: 'Gagal menyimpan data deal.',
-						action:
-							mode === 'create' && !lockedOrganization
-								? (d) =>
-										typeof d.organizationId === 'number'
-											? { label: 'Buka Pipeline', href: `/app/pipeline/${d.organizationId}` }
-											: null
-								: undefined
-					});
-					if (result.type === 'success') {
-						open = false;
-						onSaved?.();
-					}
-				};
-			}}
+			use:enhance={enhanceWithToast({
+				setPending: (pending) => (submitting = pending),
+				errorFallback: 'Gagal menyimpan data deal.',
+				action:
+					mode === 'create' && !lockedOrganization
+						? (data) =>
+								typeof data.organizationId === 'number'
+									? { label: 'Buka Pipeline', href: `/app/pipeline/${data.organizationId}` }
+									: null
+						: undefined,
+				onSuccess: () => {
+					open = false;
+				}
+			})}
 		>
 			{#if mode === 'edit' && deal}
 				<input type="hidden" name="dealId" value={deal.id} />
@@ -279,7 +280,7 @@
 						<Select
 							id="deal-org"
 							name="organizationId"
-							items={orgItems}
+							items={organizationItems}
 							bind:value={organizationId}
 							placeholder="Pilih organisasi"
 							required
@@ -315,8 +316,8 @@
 						required
 						disabled={isReadOnly}
 					/>
-					{#if parsedValuePreview}
-						<p class="text-xs font-medium text-slate-500">{parsedValuePreview}</p>
+					{#if valuePreview}
+						<p class="text-xs font-medium text-slate-500">{valuePreview}</p>
 					{/if}
 				</div>
 
@@ -361,7 +362,7 @@
 							class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5"
 						>
 							<Badge tone={deal.isLocked ? 'green' : 'blue'} dot>{deal.stageName}</Badge>
-							{#if deal.hasClientAccount}
+							{#if hasClientAccount}
 								<Badge tone="teal">Akun Klien Aktif</Badge>
 							{/if}
 						</div>
@@ -434,18 +435,13 @@
 						method="post"
 						action="?/deleteDeal"
 						class="flex flex-wrap items-center justify-between gap-3"
-						use:enhance={() => {
-							deleting = true;
-							return async ({ result, update }) => {
-								await update({ reset: false });
-								deleting = false;
-								toastActionResult(result, { errorFallback: 'Gagal menghapus deal.' });
-								if (result.type === 'success') {
-									open = false;
-									onSaved?.();
-								}
-							};
-						}}
+						use:enhance={enhanceWithToast({
+							setPending: (pending) => (deleting = pending),
+							errorFallback: 'Gagal menghapus deal.',
+							onSuccess: () => {
+								open = false;
+							}
+						})}
 					>
 						<input type="hidden" name="dealId" value={deal.id} />
 						<p class="text-sm font-semibold text-rose-900">
@@ -460,15 +456,8 @@
 							>
 								Batal
 							</Button>
-							<Button
-								type="submit"
-								size="sm"
-								disabled={deleting}
-								class="bg-rose-600 text-white hover:bg-rose-700"
-							>
-								{#if deleting}
-									<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-								{:else}
+							<Button type="submit" variant="danger" size="sm" loading={deleting}>
+								{#if !deleting}
 									<TrashIcon class="size-4" aria-hidden="true" />
 								{/if}
 								<span>Konfirmasi Hapus</span>
@@ -477,7 +466,7 @@
 					</form>
 				{/if}
 			</div>
-		{:else if mode === 'edit' && canEdit && deal?.hasClientAccount}
+		{:else if mode === 'edit' && canEdit && hasClientAccount}
 			<p class="mt-4 text-xs text-slate-500">
 				Deal ini tidak dapat dihapus karena sudah terhubung dengan akun klien aktif.
 			</p>
@@ -488,14 +477,9 @@
 		<Button type="button" variant="outline" size="sm" onclick={() => (open = false)}>
 			{isReadOnly ? 'Tutup' : 'Batal'}
 		</Button>
-		{#if !isReadOnly && !(mode === 'create' && !lockedOrganization && orgs.length === 0)}
-			<Button type="submit" form="deal-form" variant="blue" size="sm" disabled={submitting}>
-				{#if submitting}
-					<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-					<span>Menyimpan...</span>
-				{:else}
-					<span>{mode === 'create' ? 'Simpan Deal' : 'Simpan Perubahan'}</span>
-				{/if}
+		{#if !isReadOnly && !missingOrganizations}
+			<Button type="submit" form="deal-form" variant="blue" size="sm" loading={submitting}>
+				{submitting ? 'Menyimpan…' : mode === 'create' ? 'Simpan Deal' : 'Simpan Perubahan'}
 			</Button>
 		{/if}
 	{/snippet}

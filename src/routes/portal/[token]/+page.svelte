@@ -1,8 +1,8 @@
 <script lang="ts">
 	import ClientPortalSection from '#lib/sections/portal/ClientPortalSection.svelte';
-	import type { PageData } from './$types';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>

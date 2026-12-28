@@ -1,24 +1,20 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import { auth } from '#lib/server/auth.ts';
+import { parseString } from '#lib/server/forms.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = (event) => {
-	if (event.locals.user) {
-		return redirect(302, '/app');
-	}
+	if (event.locals.user) return redirect(302, '/app');
 	return {};
 };
 
 export const actions: Actions = {
 	default: async (event) => {
 		const formData = await event.request.formData();
-		const rawName = formData.get('name');
-		const rawEmail = formData.get('email');
-		const rawPassword = formData.get('password');
-		const name = typeof rawName === 'string' ? rawName.trim() : '';
-		const email = typeof rawEmail === 'string' ? rawEmail.trim() : '';
-		const password = typeof rawPassword === 'string' ? rawPassword : '';
+		const name = parseString(formData, 'name');
+		const email = parseString(formData, 'email');
+		const password = parseString(formData, 'password', { trim: false });
 
 		if (!name || !email || !password) {
 			return fail(400, { name, email, message: 'Nama, email, dan kata sandi wajib diisi.' });
@@ -28,9 +24,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			await auth.api.signUpEmail({
-				body: { name, email, password }
-			});
+			await auth.api.signUpEmail({ body: { name, email, password } });
 		} catch (error) {
 			if (error instanceof APIError) {
 				return fail(400, { name, email, message: error.message || 'Pendaftaran gagal.' });

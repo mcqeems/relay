@@ -1,11 +1,6 @@
 <script lang="ts">
-	import {
-		ArrowsLeftRightIcon,
-		CheckCircleIcon,
-		CircleNotchIcon,
-		LockIcon,
-		ShieldCheckIcon
-	} from 'phosphor-svelte';
+	import { untrack } from 'svelte';
+	import { ArrowsLeftRightIcon, CheckCircleIcon, LockIcon, ShieldCheckIcon } from 'phosphor-svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
@@ -23,15 +18,11 @@
 		onMove: (dealId: number, targetStageId: number) => Promise<void>;
 	} = $props();
 
-	let selectedStageId = $state<number | null>(null);
+	const sessionKey = $derived(open ? (deal?.id ?? null) : null);
+	let selectedStageId = $derived<number | null>(
+		sessionKey === null ? null : untrack(() => deal?.stageId ?? null)
+	);
 	let submitting = $state(false);
-
-	$effect(() => {
-		if (open && deal) {
-			selectedStageId = deal.stageId;
-			submitting = false;
-		}
-	});
 
 	const canSubmit = $derived(
 		Boolean(deal) && selectedStageId !== null && selectedStageId !== deal?.stageId && !submitting
@@ -41,8 +32,8 @@
 		if (!deal || selectedStageId === null || selectedStageId === deal.stageId) return;
 		submitting = true;
 		try {
-			open = false;
 			await onMove(deal.id, selectedStageId);
+			open = false;
 		} finally {
 			submitting = false;
 		}
@@ -64,7 +55,7 @@
 					type="button"
 					role="radio"
 					aria-checked={isSelected}
-					disabled={isCurrent}
+					disabled={isCurrent || submitting}
 					onclick={() => (selectedStageId = stage.id)}
 					class={[
 						'flex w-full items-start justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue',
@@ -73,7 +64,7 @@
 							: isSelected
 								? 'cursor-pointer border-brand-blue bg-blue-50/70 ring-1 ring-brand-blue/30'
 								: 'cursor-pointer border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50'
-					].join(' ')}
+					]}
 				>
 					<div class="min-w-0 space-y-1">
 						<div class="flex flex-wrap items-center gap-2">
@@ -112,7 +103,7 @@
 							isSelected
 								? 'border-brand-blue bg-brand-blue text-white'
 								: 'border-slate-300 bg-white'
-						].join(' ')}
+						]}
 						aria-hidden="true"
 					>
 						{#if isSelected}
@@ -125,15 +116,27 @@
 	{/if}
 
 	{#snippet footer()}
-		<Button type="button" variant="outline" size="sm" onclick={() => (open = false)}>Batal</Button>
-		<Button type="button" variant="blue" size="sm" disabled={!canSubmit} onclick={handleConfirm}>
-			{#if submitting}
-				<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-				<span>Memindahkan...</span>
-			{:else}
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			disabled={submitting}
+			onclick={() => (open = false)}
+		>
+			Batal
+		</Button>
+		<Button
+			type="button"
+			variant="blue"
+			size="sm"
+			loading={submitting}
+			disabled={!canSubmit}
+			onclick={handleConfirm}
+		>
+			{#if !submitting}
 				<ArrowsLeftRightIcon class="size-4" weight="bold" aria-hidden="true" />
-				<span>Pindahkan Tahap</span>
 			{/if}
+			<span>{submitting ? 'Memindahkan…' : 'Pindahkan Tahap'}</span>
 		</Button>
 	{/snippet}
 </Dialog>

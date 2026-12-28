@@ -1,13 +1,16 @@
-<script lang="ts">
-	import { Select as BitsSelect } from 'bits-ui';
-	import { CaretDownIcon, CheckIcon } from 'phosphor-svelte';
-	import { fade } from 'svelte/transition';
-
+<script module lang="ts">
 	export type SelectItem = {
 		value: string;
 		label: string;
 		disabled?: boolean;
 	};
+</script>
+
+<script lang="ts">
+	import type { ClassValue } from 'svelte/elements';
+	import { Select as BitsSelect } from 'bits-ui';
+	import { CaretDownIcon, CheckIcon } from 'phosphor-svelte';
+	import { fade } from 'svelte/transition';
 
 	let {
 		items,
@@ -31,8 +34,8 @@
 		required?: boolean;
 		allowDeselect?: boolean;
 		onValueChange?: (value: string) => void;
-		class?: string;
-		contentClass?: string;
+		class?: ClassValue;
+		contentClass?: ClassValue;
 	} = $props();
 
 	const selectedLabel = $derived(items.find((item) => item.value === value)?.label);
@@ -51,13 +54,11 @@
 	<BitsSelect.Trigger
 		{id}
 		class={[
-			'flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-left text-base text-brand-slate shadow-xs transition-colors hover:border-slate-400 focus-visible:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue/25 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60 sm:text-sm',
+			'form-control flex min-h-12 cursor-pointer items-center justify-between gap-2 text-left',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')}
+		]}
 	>
-		<span class={['truncate', !selectedLabel && 'text-slate-400'].filter(Boolean).join(' ')}>
+		<span class={['truncate', !selectedLabel && 'text-slate-400']}>
 			{selectedLabel ?? placeholder}
 		</span>
 		<CaretDownIcon class="size-4 shrink-0 text-slate-500" weight="bold" aria-hidden="true" />
@@ -70,13 +71,11 @@
 			class={[
 				'z-50 max-h-72 min-w-(--bits-select-anchor-width) overflow-y-auto rounded-xl border border-slate-200/80 bg-white p-1 focus:outline-none',
 				contentClass
-			]
-				.filter(Boolean)
-				.join(' ')}
+			]}
 			forceMount
 		>
-			{#snippet child({ wrapperProps, props, open })}
-				{#if open}
+			{#snippet child({ wrapperProps, props, open: isOpen })}
+				{#if isOpen}
 					<div {...wrapperProps}>
 						<div {...props} transition:fade={{ duration: 150 }}>
 							<BitsSelect.Viewport class="flex flex-col gap-0.5">

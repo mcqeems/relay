@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ClassValue } from 'svelte/elements';
 	import { Checkbox as BitsCheckbox, Label as BitsLabel } from 'bits-ui';
 	import { CheckIcon, MinusIcon } from 'phosphor-svelte';
 
@@ -25,13 +26,13 @@
 		disabled?: boolean;
 		required?: boolean;
 		onCheckedChange?: (checked: boolean) => void;
-		class?: string;
+		class?: ClassValue;
 	} = $props();
 
 	const controlId = $derived(id ?? fallbackId);
 </script>
 
-<div class={['inline-flex items-start gap-2.5', className].filter(Boolean).join(' ')}>
+<div class={['inline-flex items-start gap-2.5', className]}>
 	<BitsCheckbox.Root
 		id={controlId}
 		bind:checked
@@ -57,9 +58,7 @@
 			class={[
 				'cursor-pointer text-sm leading-snug font-medium text-brand-slate select-none',
 				disabled && 'cursor-not-allowed opacity-60'
-			]
-				.filter(Boolean)
-				.join(' ')}
+			]}
 		>
 			{label}
 		</BitsLabel.Root>

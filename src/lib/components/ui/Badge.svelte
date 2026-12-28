@@ -1,8 +1,11 @@
+<script module lang="ts">
+	import type { BadgeTone as SharedBadgeTone } from '#lib/shared/labels.ts';
+	export type BadgeTone = SharedBadgeTone;
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-
-	export type BadgeTone =
-		'neutral' | 'teal' | 'cyan' | 'blue' | 'indigo' | 'green' | 'yellow' | 'red' | 'slate';
+	import type { ClassValue } from 'svelte/elements';
 
 	const toneClasses: Record<BadgeTone, string> = {
 		neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
@@ -36,7 +39,7 @@
 	}: {
 		tone?: BadgeTone;
 		dot?: boolean;
-		class?: string;
+		class?: ClassValue;
 		children: Snippet;
 	} = $props();
 </script>
@@ -46,13 +49,10 @@
 		'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset',
 		toneClasses[tone],
 		className
-	]
-		.filter(Boolean)
-		.join(' ')}
+	]}
 >
 	{#if dot}
-		<span class={['size-1.5 shrink-0 rounded-full', dotClasses[tone]].join(' ')} aria-hidden="true"
-		></span>
+		<span class={['size-1.5 shrink-0 rounded-full', dotClasses[tone]]} aria-hidden="true"></span>
 	{/if}
 	{@render children()}
 </span>

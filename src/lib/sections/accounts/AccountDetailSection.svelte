@@ -5,43 +5,14 @@
 	import AccountHealthSection from './AccountHealthSection.svelte';
 	import AccountOverviewSection from './AccountOverviewSection.svelte';
 	import AccountTasksSection from './AccountTasksSection.svelte';
-	import type {
-		AccountRowData,
-		BlockerRow,
-		BriefSummary,
-		ContractRow,
-		DealSummary,
-		ManagerOption,
-		OrganizationSummary,
-		SlaPolicySummary,
-		StakeholderRow,
-		TaskRow,
-		TouchpointRow
-	} from './types.ts';
-
-	type AccountDetailData = {
-		canEdit: boolean;
-		account: AccountRowData;
-		organization: OrganizationSummary;
-		deal: DealSummary;
-		brief: BriefSummary;
-		pkg: { id: number; name: string; description: string | null; defaultSlaDays: number } | null;
-		accountManager: ManagerOption | null;
-		tasks: TaskRow[];
-		blockers: BlockerRow[];
-		touchpoints: TouchpointRow[];
-		contracts: ContractRow[];
-		stakeholders: StakeholderRow[];
-		managers: ManagerOption[];
-		slaPolicy: SlaPolicySummary;
-	};
+	import type { AccountDetailData } from './types.ts';
 
 	let { data }: { data: AccountDetailData } = $props();
 
 	let activeTab = $state('tasks');
 
-	const activeBlockerCount = $derived(data.blockers.filter((b) => b.isActive).length);
-	const openTaskCount = $derived(data.tasks.filter((t) => t.status !== 'approved').length);
+	const activeBlockerCount = $derived(data.blockers.filter((blocker) => blocker.isActive).length);
+	const openTaskCount = $derived(data.tasks.filter((task) => task.status !== 'approved').length);
 
 	const tabItems = $derived<TabItem[]>([
 		{
@@ -91,7 +62,7 @@
 		organization={data.organization}
 		deal={data.deal}
 		brief={data.brief}
-		pkg={data.pkg}
+		servicePackage={data.servicePackage}
 		accountManager={data.accountManager}
 		tasks={data.tasks}
 		stakeholders={data.stakeholders}

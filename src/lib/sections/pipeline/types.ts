@@ -1,12 +1,12 @@
-export type LeadStatus = 'new' | 'qualified' | 'converted' | 'disqualified';
-export type QuoteStatus = 'draft' | 'sent' | 'accepted';
-export type HandoffStatus = 'draft' | 'submitted' | 'clarification_requested' | 'approved';
+import type { HandoffStatus, LeadStatus, QuoteStatus } from '#lib/shared/enums.ts';
+
+export type { HandoffStatus, LeadStatus, QuoteStatus };
+
 export type OrganizationPipelineStatus = 'active' | 'won' | 'lost' | 'empty';
 
 export interface PipelineStageRow {
 	id: number;
 	name: string;
-	slug: string;
 	position: number;
 	requiresQuote: boolean;
 	isClosedWon: boolean;
@@ -14,23 +14,22 @@ export interface PipelineStageRow {
 	defaultProbability: number;
 }
 
-export interface ServicePackageRow {
+export interface ServicePackageOption {
 	id: number;
 	name: string;
-	description: string | null;
-	defaultSlaDays: number;
 }
 
-export interface PipelineUserRow {
+export interface PipelineUserOption {
 	id: string;
 	name: string;
-	email: string;
-	role: 'sales' | 'am' | 'admin';
 }
 
-export interface OrganizationRow {
+export interface OrganizationOption {
 	id: number;
 	name: string;
+}
+
+export interface OrganizationRow extends OrganizationOption {
 	sector: string | null;
 	website: string | null;
 	notes: string | null;
@@ -45,7 +44,6 @@ export interface ContactRow {
 	phone: string | null;
 	title: string | null;
 	isDecisionMaker: boolean;
-	createdAt: Date | string;
 }
 
 export interface LeadRow {
@@ -83,8 +81,6 @@ export interface PipelineDealRow {
 	packageName: string | null;
 	ownerId: string | null;
 	ownerName: string | null;
-	sourceDealId: number | null;
-	sourceAccountId: number | null;
 	title: string;
 	valueIdr: number;
 	probability: number;
@@ -92,9 +88,6 @@ export interface PipelineDealRow {
 	isLocked: boolean;
 	isExpansion: boolean;
 	closedWonAt: Date | string | null;
-	createdAt: Date | string;
-	updatedAt: Date | string;
-	hasClientAccount: boolean;
 	clientAccountId: number | null;
 	handoffStatus: HandoffStatus | null;
 	quoteCount: number;
@@ -106,14 +99,12 @@ export interface OrganizationSummaryRow extends OrganizationRow {
 	openValueIdr: number;
 	wonDealCount: number;
 	wonValueIdr: number;
-	lostDealCount: number;
 	totalDealCount: number;
 	pipelineStatus: OrganizationPipelineStatus;
 	highestOpenStageName: string | null;
 	highestOpenStageRequiresQuote: boolean;
 	needsQuoteCount: number;
 	pendingHandoffCount: number;
-	primaryAccountId: number | null;
 	contactCount: number;
 	decisionMakerName: string | null;
 	nearestCloseDate: string | null;
@@ -131,21 +122,18 @@ export interface PipelineOverviewStats {
 	activeLeadCount: number;
 }
 
-export interface OrgPipelineStats {
+export interface OrganizationPipelineStats {
 	openValueIdr: number;
 	openCount: number;
 	wonValueIdr: number;
 	wonCount: number;
 	lostCount: number;
-	totalCount: number;
 	winRatePct: number | null;
 	contactCount: number;
 	primaryAccountId: number | null;
 }
 
 export interface PipelineActionData {
-	ok?: boolean;
-	action?: string;
 	message?: string;
 	gateBlocked?: boolean;
 	dealId?: number;

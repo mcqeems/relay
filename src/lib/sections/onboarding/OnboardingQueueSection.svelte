@@ -6,165 +6,226 @@
 		ClockIcon,
 		EyeIcon,
 		MagnifyingGlassIcon,
-		PauseCircleIcon,
 		PackageIcon,
+		PauseCircleIcon,
 		WarningIcon
 	} from 'phosphor-svelte';
-	import { notify } from '#lib/toast.ts';
-	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import KpiCard from '#lib/components/ui/KpiCard.svelte';
 	import Progress, { type ProgressTone } from '#lib/components/ui/Progress.svelte';
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
-	import { formatDateId, formatSlaRemaining } from '#lib/format.ts';
+	import type { AccountStatus, HealthStatus } from '#lib/shared/enums.ts';
+	import { formatDateId, formatSlaRemaining } from '#lib/shared/format.ts';
 	import {
-		accountStatusLabels,
-		accountStatusTones,
-		healthStatusLabels,
-		healthStatusTones,
-		type AccountStatus,
-		type HealthStatus,
-		type TouchpointSentiment
-	} from '#lib/sections/accounts/types.ts';
+		accountStatusMeta,
+		formatAutomationSummary,
+		type AutomationDelta
+	} from '#lib/shared/labels.ts';
+	import { notify } from '#lib/shared/toast.ts';
 
 	type QueueAccount = {
 		id: number;
 		organizationName: string;
-		organizationSector: string | null;
 		dealTitle: string;
 		packageName: string;
 		accountManagerName: string | null;
 		status: AccountStatus;
 		healthStatus: HealthStatus;
-		healthReason: string;
 		slaTargetDays: number;
 		slaElapsedMs: number;
 		slaPaused: boolean;
 		onboardingCompletedAt: Date | null;
-		portalEnabled: boolean;
 		tasksTotal: number;
 		tasksApproved: number;
 		tasksSubmitted: number;
-		tasksOverdue: number;
 		activeBlockerCount: number;
-		lastTouchpointAt: Date | null;
-		lastTouchpointSentiment: TouchpointSentiment | null;
 		nearestContractEnd: string | null;
 	};
 
-	type QueueCounts = {
-		all: number;
-		onboarding: number;
-		blocked_by_client: number;
-		active: number;
-		red: number;
-	};
-
-	type AutomationDelta = {
-		blockersOpened: number;
-		blockersResolved: number;
-		healthUpdated: number;
-		renewalsCreated: number;
-	};
-
-	let {
-		accounts,
-		counts,
-		canEdit,
-		automations
-	}: {
-		accounts: QueueAccount[];
-		counts: QueueCounts;
+	type OnboardingData = {
 		canEdit: boolean;
+		renewalWindowDays: number;
 		automations: AutomationDelta;
-	} = $props();
+		counts: {
+			all: number;
+			onboarding: number;
+			blocked_by_client: number;
+			active: number;
+			red: number;
+		};
+		accounts: QueueAccount[];
+	};
+
+	let { data }: { data: OnboardingData } = $props();
 
 	let activeTab = $state('all');
 	let searchQuery = $state('');
 
 	const tabItems = $derived<TabItem[]>([
-		{ value: 'all', label: 'Semua', badge: counts.all },
-		{ value: 'onboarding', label: 'Onboarding', badge: counts.onboarding },
-		{ value: 'blocked_by_client', label: 'Terhambat Klien', badge: counts.blocked_by_client },
-		{ value: 'active', label: 'Aktif', badge: counts.active },
-		{ value: 'red', label: 'Risiko Merah', badge: counts.red }
+		{ value: 'all', label: 'Semua', badge: data.counts.all },
+		{ value: 'onboarding', label: 'Onboarding', badge: data.counts.onboarding },
+		{ value: 'blocked_by_client', label: 'Terhambat Klien', badge: data.counts.blocked_by_client },
+		{ value: 'active', label: 'Aktif', badge: data.counts.active },
+		{ value: 'red', label: 'Risiko Merah', badge: data.counts.red }
 	]);
 
-	const hasAutomationUpdate = $derived(
-		automations.blockersOpened > 0 ||
-			automations.blockersResolved > 0 ||
-			automations.healthUpdated > 0 ||
-			automations.renewalsCreated > 0
+	const automationSummary = $derived(
+		formatAutomationSummary(data.automations, data.renewalWindowDays)
 	);
 
-	let lastAutomationKey = '';
+	let lastNotifiedSummary: string | null = null;
 
 	$effect(() => {
-		if (!hasAutomationUpdate) return;
-		const key = `${automations.blockersOpened}:${automations.blockersResolved}:${automations.healthUpdated}:${automations.renewalsCreated}`;
-		if (key === lastAutomationKey) return;
-		lastAutomationKey = key;
-
-		const parts: string[] = [];
-		if (automations.blockersOpened > 0) {
-			parts.push(`${automations.blockersOpened} blocker baru dibuka`);
-		}
-		if (automations.blockersResolved > 0) {
-			parts.push(`${automations.blockersResolved} blocker diselesaikan`);
-		}
-		if (automations.healthUpdated > 0) {
-			parts.push(`${automations.healthUpdated} status kesehatan diperbarui`);
-		}
-		if (automations.renewalsCreated > 0) {
-			parts.push(`${automations.renewalsCreated} deal perpanjangan H-60 dibuat`);
-		}
-		notify.info('Evaluasi otomatisasi selesai.', { description: parts.join(' · ') });
+		if (!automationSummary || automationSummary === lastNotifiedSummary) return;
+		lastNotifiedSummary = automationSummary;
+		notify.info('Evaluasi otomatisasi selesai.', { description: automationSummary });
 	});
 
-	function filterByTab(list: QueueAccount[], tab: string): QueueAccount[] {
-		const q = searchQuery.trim().toLowerCase();
-		return list.filter((acc) => {
-			if (tab === 'onboarding' && acc.status !== 'onboarding') return false;
-			if (tab === 'blocked_by_client' && acc.status !== 'blocked_by_client') return false;
-			if (tab === 'active' && acc.status !== 'active') return false;
-			if (tab === 'red' && acc.healthStatus !== 'red') return false;
-			if (!q) return true;
+	const filteredAccounts = $derived.by(() => {
+		const query = searchQuery.trim().toLowerCase();
+		return data.accounts.filter((account) => {
+			if (
+				activeTab === 'red'
+					? account.healthStatus !== 'red'
+					: activeTab !== 'all' && account.status !== activeTab
+			) {
+				return false;
+			}
+			if (!query) return true;
 			return (
-				acc.organizationName.toLowerCase().includes(q) ||
-				acc.dealTitle.toLowerCase().includes(q) ||
-				acc.packageName.toLowerCase().includes(q) ||
-				(acc.accountManagerName?.toLowerCase().includes(q) ?? false)
+				account.organizationName.toLowerCase().includes(query) ||
+				account.dealTitle.toLowerCase().includes(query) ||
+				account.packageName.toLowerCase().includes(query) ||
+				(account.accountManagerName?.toLowerCase().includes(query) ?? false)
 			);
 		});
-	}
+	});
 
-	function progressToneFor(acc: QueueAccount): ProgressTone {
-		if (acc.healthStatus === 'red') return 'rose';
-		if (acc.status === 'blocked_by_client') return 'amber';
-		if (acc.status === 'active' || (acc.tasksTotal > 0 && acc.tasksApproved === acc.tasksTotal)) {
+	function progressToneFor(account: QueueAccount): ProgressTone {
+		if (account.healthStatus === 'red') return 'rose';
+		if (account.status === 'blocked_by_client') return 'amber';
+		if (
+			account.status === 'active' ||
+			(account.tasksTotal > 0 && account.tasksApproved === account.tasksTotal)
+		) {
 			return 'teal';
 		}
 		return 'relay';
 	}
 </script>
 
+{#snippet accountCard(account: QueueAccount)}
+	{@const sla = formatSlaRemaining(account.slaTargetDays, account.slaElapsedMs, account.slaPaused)}
+	{@const statusBadge = accountStatusMeta[account.status]}
+	{@const progressPercent =
+		account.tasksTotal > 0 ? Math.round((account.tasksApproved / account.tasksTotal) * 100) : 0}
+	<Card class="p-5 transition-all hover:bg-slate-100">
+		<a href="/app/accounts/{account.id}" class="block rounded-xl focus-visible:outline-offset-4">
+			<div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+				<div class="min-w-0 flex-1 space-y-3">
+					<div class="flex flex-wrap items-center gap-2">
+						<p class="text-lg font-extrabold tracking-tight text-brand-slate">
+							{account.organizationName}
+						</p>
+						<Badge tone={statusBadge.tone} dot>{statusBadge.label}</Badge>
+
+						{#if account.activeBlockerCount > 0}
+							<Badge tone="red">
+								<WarningIcon class="size-3.5" weight="fill" aria-hidden="true" />
+								{account.activeBlockerCount} blocker aktif
+							</Badge>
+						{/if}
+						{#if account.tasksSubmitted > 0}
+							<Badge tone="cyan">{account.tasksSubmitted} menunggu tinjauan AM</Badge>
+						{/if}
+					</div>
+
+					<div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600">
+						<span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+							<PackageIcon class="size-4 text-slate-400" aria-hidden="true" />
+							{account.packageName}
+						</span>
+
+						{#if account.nearestContractEnd}
+							<span class="inline-flex items-center gap-1.5">
+								<CalendarBlankIcon class="size-4 text-slate-400" aria-hidden="true" />
+								Kontrak s.d. {formatDateId(account.nearestContractEnd)}
+							</span>
+						{/if}
+
+						<span>
+							{#if account.accountManagerName}
+								Account Manager: {account.accountManagerName}
+							{:else}
+								<span class="text-slate-400">AM belum ditugaskan</span>
+							{/if}
+						</span>
+					</div>
+
+					<p
+						class={[
+							'flex items-center gap-2 text-xs leading-relaxed',
+							account.healthStatus === 'red'
+								? 'text-rose-800'
+								: account.healthStatus === 'yellow'
+									? 'text-amber-900'
+									: 'text-slate-600'
+						]}
+					>
+						{#if sla.paused}
+							<PauseCircleIcon class="size-3.5 shrink-0" weight="fill" aria-hidden="true" />
+						{:else if account.status === 'active'}
+							<CheckCircleIcon class="size-3.5 shrink-0" weight="fill" aria-hidden="true" />
+						{:else}
+							<ClockIcon class="size-3.5 shrink-0" weight="bold" aria-hidden="true" />
+						{/if}
+						{#if account.status === 'active' && account.onboardingCompletedAt}
+							Selesai · Target {account.slaTargetDays} hari
+						{:else}
+							{sla.label}
+						{/if}
+					</p>
+				</div>
+
+				<div
+					class="flex flex-col gap-3 border-t border-slate-100 pt-4 lg:w-72 lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5"
+				>
+					<div>
+						<div class="mb-1.5 flex items-center justify-between text-xs font-semibold">
+							<span class="text-slate-600">Progres Tugas</span>
+							<span class="text-brand-slate tabular-nums">
+								{account.tasksApproved}/{account.tasksTotal} disetujui ({progressPercent}%)
+							</span>
+						</div>
+						<Progress
+							value={account.tasksApproved}
+							max={Math.max(1, account.tasksTotal)}
+							tone={progressToneFor(account)}
+							aria-label="Progres tugas {account.organizationName}"
+						/>
+					</div>
+				</div>
+			</div>
+		</a>
+	</Card>
+{/snippet}
+
 <div class="space-y-6">
-	<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-		<div>
-			<h1 class="mt-1 text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
-				Antrian Onboarding &amp; Akun Klien
-			</h1>
-			<p class="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
-				Pantau progres tugas, jeda SLA otomatis saat klien terlambat, hambatan aktif, dan radar
-				kesehatan akun secara langsung.
-			</p>
-		</div>
+	<div>
+		<h1 class="mt-1 text-2xl font-extrabold tracking-tight text-brand-slate sm:text-3xl">
+			Antrean Onboarding &amp; Akun Klien
+		</h1>
+		<p class="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+			Pantau progres tugas, jeda SLA otomatis saat klien terlambat, hambatan aktif, dan radar
+			kesehatan akun secara langsung.
+		</p>
 	</div>
 
-	{#if !canEdit}
+	{#if !data.canEdit}
 		<div
 			role="status"
 			class="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-3 text-sm text-blue-900"
@@ -179,24 +240,23 @@
 	{/if}
 
 	<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-		<KpiCard label="Total Akun" value={counts.all} hint="Semua akun klien aktif & onboarding" />
+		<KpiCard
+			label="Total Akun"
+			value={data.counts.all}
+			hint="Semua akun klien aktif & onboarding"
+		/>
 		<KpiCard
 			label="Terhambat Klien"
-			value={counts.blocked_by_client}
-			delta={counts.blocked_by_client > 0 ? 'SLA dijeda otomatis' : 'Lancar'}
-			deltaTone={counts.blocked_by_client > 0 ? 'negative' : 'positive'}
+			value={data.counts.blocked_by_client}
+			delta={data.counts.blocked_by_client > 0 ? 'SLA dijeda otomatis' : 'Lancar'}
+			deltaTone={data.counts.blocked_by_client > 0 ? 'negative' : 'positive'}
 		/>
-		<KpiCard
-			label="Akun Aktif"
-			value={counts.active}
-			hint="Onboarding selesai 100%"
-			deltaTone="positive"
-		/>
+		<KpiCard label="Akun Aktif" value={data.counts.active} hint="Onboarding selesai 100%" />
 		<KpiCard
 			label="Risiko Merah"
-			value={counts.red}
-			delta={counts.red > 0 ? 'Perlu intervensi AM' : 'Tidak ada risiko'}
-			deltaTone={counts.red > 0 ? 'negative' : 'positive'}
+			value={data.counts.red}
+			delta={data.counts.red > 0 ? 'Perlu intervensi AM' : 'Tidak ada risiko'}
+			deltaTone={data.counts.red > 0 ? 'negative' : 'positive'}
 		/>
 	</div>
 
@@ -216,139 +276,32 @@
 		</div>
 
 		{#each tabItems as tab (tab.value)}
-			{@const filtered = filterByTab(accounts, tab.value)}
 			<TabsContent value={tab.value} class="space-y-4 focus:outline-none">
-				{#if filtered.length === 0}
-					<EmptyState
-						title="Tidak ada akun pada filter ini"
-						description={searchQuery.trim()
-							? 'Coba ubah kata kunci pencarian atau pilih tab lain.'
-							: 'Akun klien akan muncul otomatis setelah Handoff Brief disetujui.'}
-					>
-						{#snippet icon()}
-							<PackageIcon class="size-6" aria-hidden="true" />
-						{/snippet}
-						{#snippet action()}
-							<a
-								href="/app/handoff"
-								class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-brand-slate transition-colors hover:bg-slate-50"
-							>
-								<span>Lihat Handoff Brief</span>
-								<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
-							</a>
-						{/snippet}
-					</EmptyState>
-				{:else}
-					<div class="grid gap-4">
-						{#each filtered as acc (acc.id)}
-							{@const sla = formatSlaRemaining(acc.slaTargetDays, acc.slaElapsedMs, acc.slaPaused)}
-							{@const pct =
-								acc.tasksTotal > 0 ? Math.round((acc.tasksApproved / acc.tasksTotal) * 100) : 0}
-							<Card class={['p-5 transition-all hover:bg-slate-100'].filter(Boolean).join(' ')}>
-								<a href="/app/accounts/{acc.id}">
-									<div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-										<div class="min-w-0 flex-1 space-y-3">
-											<div class="flex flex-wrap items-center gap-2">
-												<p class="text-lg font-extrabold tracking-tight text-brand-slate">
-													{acc.organizationName}
-												</p>
-												<Badge tone={accountStatusTones[acc.status]} dot>
-													{accountStatusLabels[acc.status]}
-												</Badge>
-
-												{#if acc.activeBlockerCount > 0}
-													<Badge tone="red">
-														<WarningIcon class="size-3.5" weight="fill" aria-hidden="true" />
-														{acc.activeBlockerCount} blocker aktif
-													</Badge>
-												{/if}
-												{#if acc.tasksSubmitted > 0}
-													<Badge tone="cyan">{acc.tasksSubmitted} menunggu tinjauan AM</Badge>
-												{/if}
-											</div>
-
-											<div
-												class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-slate-600"
-											>
-												<span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
-													<PackageIcon class="size-4 text-slate-400" aria-hidden="true" />
-													{acc.packageName}
-												</span>
-
-												{#if acc.nearestContractEnd}
-													<span class="inline-flex items-center gap-1.5">
-														<CalendarBlankIcon class="size-4 text-slate-400" aria-hidden="true" />
-														Kontrak s.d. {formatDateId(acc.nearestContractEnd)}
-													</span>
-												{/if}
-												<span class="inline-flex items-center gap-2">
-													{#if acc.accountManagerName}
-														<span>
-															Account Manager:
-															{acc.accountManagerName}
-														</span>
-													{:else}
-														<span class="text-slate-400">AM belum ditugaskan</span>
-													{/if}
-												</span>
-											</div>
-
-											<p
-												class={[
-													'flex items-start gap-2 rounded-lg px-3 py-2 text-xs leading-relaxed',
-													acc.healthStatus === 'red'
-														? ' text-rose-800'
-														: acc.healthStatus === 'yellow'
-															? ' text-amber-900'
-															: ' text-slate-600'
-												].join(' ')}
-											>
-												{#if sla.paused}
-													<PauseCircleIcon
-														class="size-3.5 shrink-0"
-														weight="fill"
-														aria-hidden="true"
-													/>
-												{:else if acc.status === 'active'}
-													<CheckCircleIcon
-														class="size-3.5 shrink-0"
-														weight="fill"
-														aria-hidden="true"
-													/>
-												{:else}
-													<ClockIcon class="size-3.5 shrink-0" weight="bold" aria-hidden="true" />
-												{/if}
-												{#if acc.status === 'active' && acc.onboardingCompletedAt}
-													Selesai · Target {acc.slaTargetDays} hari
-												{:else}
-													{sla.label}
-												{/if}
-											</p>
-										</div>
-
-										<div
-											class="flex flex-col gap-3 border-t border-slate-100 pt-4 lg:w-72 lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5"
-										>
-											<div>
-												<div class="mb-1.5 flex items-center justify-between text-xs font-semibold">
-													<span class="text-slate-600">Progres Tugas</span>
-													<span class="text-brand-slate tabular-nums">
-														{acc.tasksApproved}/{acc.tasksTotal} disetujui ({pct}%)
-													</span>
-												</div>
-												<Progress
-													value={acc.tasksApproved}
-													max={Math.max(1, acc.tasksTotal)}
-													tone={progressToneFor(acc)}
-													aria-label="Progres tugas {acc.organizationName}"
-												/>
-											</div>
-										</div>
-									</div>
-								</a>
-							</Card>
-						{/each}
-					</div>
+				{#if activeTab === tab.value}
+					{#if filteredAccounts.length === 0}
+						<EmptyState
+							title="Tidak ada akun pada filter ini"
+							description={searchQuery.trim()
+								? 'Coba ubah kata kunci pencarian atau pilih tab lain.'
+								: 'Akun klien akan muncul otomatis setelah Handoff Brief disetujui.'}
+						>
+							{#snippet icon()}
+								<PackageIcon class="size-6" aria-hidden="true" />
+							{/snippet}
+							{#snippet action()}
+								<Button href="/app/handoff" variant="outline" size="sm">
+									<span>Lihat Handoff Brief</span>
+									<ArrowRightIcon class="size-4" weight="bold" aria-hidden="true" />
+								</Button>
+							{/snippet}
+						</EmptyState>
+					{:else}
+						<div class="grid gap-4">
+							{#each filteredAccounts as account (account.id)}
+								{@render accountCard(account)}
+							{/each}
+						</div>
+					{/if}
 				{/if}
 			</TabsContent>
 		{/each}

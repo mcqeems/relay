@@ -1,8 +1,8 @@
 <script lang="ts">
-	import LoginFormSection from '#lib/sections/login/LoginFormSection.svelte';
-	import type { ActionData } from './$types';
+	import LoginFormSection from '#lib/sections/auth/LoginFormSection.svelte';
+	import type { PageProps } from './$types';
 
-	let { form }: { form: ActionData } = $props();
+	let { form }: PageProps = $props();
 </script>
 
 <svelte:head>

@@ -1,18 +1,12 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import {
 		ArrowCounterClockwiseIcon,
 		ArrowSquareOutIcon,
 		BuildingsIcon,
 		CalendarCheckIcon,
-		CheckCircleIcon,
-		CircleNotchIcon,
 		CopyIcon,
-		FloppyDiskIcon,
-		LockSimpleIcon,
 		PackageIcon,
-		PaperPlaneTiltIcon,
 		ShieldCheckIcon,
 		UserCircleIcon,
 		WarningIcon
@@ -20,18 +14,14 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
-	import Label from '#lib/components/ui/Label.svelte';
-	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
-	import Textarea from '#lib/components/ui/Textarea.svelte';
-	import { formatDateId, formatIdr, roleLabels } from '#lib/format.ts';
-	import { notify, toastActionResult } from '#lib/toast.ts';
+	import { formatDateId, formatIdr } from '#lib/shared/format.ts';
+	import { handoffStatusMeta } from '#lib/shared/labels.ts';
+	import { notify } from '#lib/shared/toast.ts';
+	import HandoffBriefForm from './HandoffBriefForm.svelte';
+	import HandoffBriefSummary from './HandoffBriefSummary.svelte';
+	import HandoffReviewPanel from './HandoffReviewPanel.svelte';
 	import StakeholdersSection from './StakeholdersSection.svelte';
-	import {
-		handoffStatusMeta,
-		type HandoffAccountManager,
-		type HandoffPackage,
-		type HandoffQueueItem
-	} from './types.ts';
+	import type { HandoffAccountManager, HandoffPackage, HandoffQueueItem } from './types.ts';
 
 	let {
 		open = $bindable(false),
@@ -53,76 +43,21 @@
 		handoffReviewHours: number;
 	} = $props();
 
-	let packageId = $state('');
-	let promisedDeliverables = $state('');
-	let specialDiscounts = $state('');
-	let deadlinesSummary = $state('');
-	let constraintsNotes = $state('');
-	let accountManagerId = $state('');
-	let clarificationReasonInput = $state('');
-
-	let pendingBriefAction = $state<'saveBrief' | 'submitBrief' | null>(null);
-	let approving = $state(false);
-	let requestingClarification = $state(false);
-	let lastSyncKey = '';
-
-	const packageItems = $derived<SelectItem[]>(
-		packages.map((p) => ({
-			value: String(p.id),
-			label: `${p.name} (SLA ${p.defaultSlaDays} hari)`
-		}))
-	);
-
-	const amItems = $derived<SelectItem[]>(
-		accountManagers.map((am) => ({
-			value: am.id,
-			label: `${am.name} · ${roleLabels[am.role]}`
-		}))
-	);
-
-	const defaultAmId = $derived(
-		accountManagers.some((am) => am.id === currentUserId)
-			? currentUserId
-			: (accountManagers[0]?.id ?? '')
-	);
-
 	const canEditBrief = $derived(
 		Boolean(
 			item && canSubmit && (item.status === 'draft' || item.status === 'clarification_requested')
 		)
 	);
-
 	const canEditStakeholders = $derived(Boolean(item && canSubmit && item.status !== 'approved'));
-
 	const showReviewPanel = $derived(
 		Boolean(item && canReview && item.status === 'submitted' && item.briefId !== null)
 	);
-
 	const portalPath = $derived(item?.portalToken ? `/portal/${item.portalToken}` : '');
-	const portalFullUrl = $derived(portalPath ? `${page.url.origin}${portalPath}` : '');
-
-	$effect(() => {
-		if (!open || !item) {
-			lastSyncKey = '';
-			return;
-		}
-		const syncKey = `${item.dealId}:${item.status}:${item.briefUpdatedAt ?? ''}`;
-		if (syncKey !== lastSyncKey) {
-			lastSyncKey = syncKey;
-			packageId = item.packageId !== null ? String(item.packageId) : '';
-			promisedDeliverables = item.promisedDeliverables;
-			specialDiscounts = item.specialDiscounts;
-			deadlinesSummary = item.deadlinesSummary;
-			constraintsNotes = item.constraintsNotes;
-			accountManagerId = defaultAmId;
-			clarificationReasonInput = '';
-		}
-	});
 
 	async function copyPortalUrl() {
-		if (!portalFullUrl) return;
+		if (!portalPath) return;
 		try {
-			await navigator.clipboard.writeText(portalFullUrl);
+			await navigator.clipboard.writeText(`${page.url.origin}${portalPath}`);
 			notify.success('Tautan portal klien berhasil disalin.');
 		} catch {
 			notify.error('Gagal menyalin tautan portal klien.');
@@ -136,13 +71,11 @@
 	description={item
 		? `Gerbang handoff Closed-Won ke tim Account Manager · SLA review ${handoffReviewHours} jam`
 		: undefined}
-	maxWidth="xl"
-	class="max-w-3xl"
+	maxWidth="3xl"
 >
 	{#if item}
-		{@const statusMeta = handoffStatusMeta[item.status]}
+		{@const statusBadge = handoffStatusMeta[item.status]}
 		<div class="space-y-5">
-			<!-- Locked deal summary -->
 			<section
 				aria-label="Ringkasan deal terkunci"
 				class="rounded-2xl border border-slate-200/80 bg-brand-surface p-4"
@@ -150,7 +83,7 @@
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div class="min-w-0 space-y-1">
 						<div class="flex flex-wrap items-center gap-2">
-							<Badge tone={statusMeta.tone} dot>{statusMeta.label}</Badge>
+							<Badge tone={statusBadge.tone} dot>{statusBadge.label}</Badge>
 							{#if item.isExpansion}
 								<Badge tone="indigo">Ekspansi / Renewal</Badge>
 							{/if}
@@ -209,7 +142,6 @@
 				</div>
 			</section>
 
-			<!-- Clarification alert banner -->
 			{#if item.status === 'clarification_requested' && item.clarificationReason}
 				<div
 					role="alert"
@@ -235,7 +167,6 @@
 				</div>
 			{/if}
 
-			<!-- Activated client account & portal link (approved state) -->
 			{#if item.status === 'approved' && item.accountId !== null}
 				<div
 					role="status"
@@ -249,7 +180,7 @@
 								aria-hidden="true"
 							/>
 							<div>
-								<p class="text-sm font-extrabold">Akun Klien & Portal Aktif</p>
+								<p class="text-sm font-extrabold">Akun Klien &amp; Portal Aktif</p>
 								<p class="mt-0.5 text-xs text-emerald-800">
 									Checklist onboarding dan kontrak awal telah dibuat otomatis.
 									{#if item.accountManagerName}
@@ -258,13 +189,14 @@
 								</p>
 							</div>
 						</div>
-						<a
+						<Button
 							href="/app/accounts/{item.accountId}"
-							class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+							size="sm"
+							class="min-h-9 shrink-0 bg-emerald-700 px-3.5 text-xs text-white hover:bg-emerald-800"
 						>
 							<span>Buka Ruang Kerja Akun</span>
 							<ArrowSquareOutIcon class="size-3.5" weight="bold" aria-hidden="true" />
-						</a>
+						</Button>
 					</div>
 
 					{#if portalPath}
@@ -289,15 +221,17 @@
 									<span>Salin</span>
 								</Button>
 								{#if item.portalEnabled}
-									<a
+									<Button
 										href={portalPath}
 										target="_blank"
 										rel="noopener noreferrer"
-										class="inline-flex min-h-8 items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-brand-slate transition-colors hover:bg-slate-50"
+										variant="outline"
+										size="sm"
+										class="min-h-8 px-3 text-xs"
 									>
 										<span>Buka</span>
 										<ArrowSquareOutIcon class="size-3.5" aria-hidden="true" />
-									</a>
+									</Button>
 								{/if}
 							</div>
 						</div>
@@ -305,406 +239,16 @@
 				</div>
 			{/if}
 
-			<!-- Brief Form (Sales/Admin editable) OR Read-only view -->
 			{#if canEditBrief}
-				<form
-					method="post"
-					action="?/saveBrief"
-					class="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5"
-					use:enhance={({ submitter, cancel }) => {
-						const formAction = submitter?.getAttribute('formaction') ?? '';
-						const isSubmit = formAction.includes('submitBrief');
-
-						if (isSubmit) {
-							if (!packageId && !promisedDeliverables.trim()) {
-								notify.error(
-									'Lengkapi paket layanan dan deliverables wajib sebelum mengajukan review.'
-								);
-								cancel();
-								return;
-							}
-							if (!packageId) {
-								notify.error('Pilih paket layanan sebelum mengajukan review.');
-								cancel();
-								return;
-							}
-							if (!promisedDeliverables.trim()) {
-								notify.error('Deliverables yang dijanjikan wajib diisi.');
-								cancel();
-								return;
-							}
-						}
-
-						pendingBriefAction = isSubmit ? 'submitBrief' : 'saveBrief';
-						return async ({ result, update }) => {
-							await update({ reset: false });
-							pendingBriefAction = null;
-							toastActionResult(result, {
-								errorFallback: isSubmit
-									? 'Gagal mengajukan handoff brief.'
-									: 'Gagal menyimpan draf handoff brief.'
-							});
-						};
-					}}
-				>
-					<input type="hidden" name="dealId" value={item.dealId} />
-					{#if item.briefId !== null}
-						<input type="hidden" name="briefId" value={item.briefId} />
-					{/if}
-
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<div>
-							<h3 class="text-sm font-extrabold text-brand-slate">Formulir Handoff Brief</h3>
-							<p class="text-xs text-slate-500">
-								Lengkapi detail janji komersial agar tim AM dapat memulai onboarding tanpa celah.
-							</p>
-						</div>
-					</div>
-
-					<div class="space-y-1.5">
-						<Label for="handoff-package-{item.dealId}">Paket Layanan</Label>
-						<Select
-							id="handoff-package-{item.dealId}"
-							name="packageId"
-							items={packageItems}
-							bind:value={packageId}
-							placeholder="Pilih paket layanan"
-						/>
-					</div>
-
-					<div class="space-y-1.5">
-						<Label for="handoff-deliverables-{item.dealId}">
-							Deliverables yang Dijanjikan <span class="text-rose-500">*</span>
-						</Label>
-						<Textarea
-							id="handoff-deliverables-{item.dealId}"
-							name="promisedDeliverables"
-							bind:value={promisedDeliverables}
-							rows={4}
-							required
-							maxlength={5000}
-							placeholder="Rinci seluruh output, ruang lingkup, integrasi, dan ekspektasi utama yang disepakati dengan klien..."
-						/>
-					</div>
-
-					<div class="grid gap-4 sm:grid-cols-2">
-						<div class="space-y-1.5">
-							<Label for="handoff-discounts-{item.dealId}">Diskon & Ketentuan Khusus</Label>
-							<Textarea
-								id="handoff-discounts-{item.dealId}"
-								name="specialDiscounts"
-								bind:value={specialDiscounts}
-								rows={2}
-								maxlength={2000}
-								placeholder="Potongan harga, bonus bulan awal, atau termin pembayaran khusus"
-							/>
-						</div>
-						<div class="space-y-1.5">
-							<Label for="handoff-deadlines-{item.dealId}">Ringkasan Tenggat / Go-Live</Label>
-							<Textarea
-								id="handoff-deadlines-{item.dealId}"
-								name="deadlinesSummary"
-								bind:value={deadlinesSummary}
-								rows={2}
-								maxlength={2000}
-								placeholder="Target tanggal kickoff, milestone kritis, atau launch window"
-							/>
-						</div>
-					</div>
-
-					<div class="space-y-1.5">
-						<Label for="handoff-constraints-{item.dealId}">Kendala & Catatan Teknis</Label>
-						<Textarea
-							id="handoff-constraints-{item.dealId}"
-							name="constraintsNotes"
-							bind:value={constraintsNotes}
-							rows={3}
-							maxlength={5000}
-							placeholder="Risiko migrasi data, kesiapan tim klien, atau catatan sensitif bagi AM"
-						/>
-					</div>
-
-					<div class="flex flex-wrap gap-2.5 border-slate-100">
-						<Button
-							type="submit"
-							variant="outline"
-							formnovalidate
-							disabled={pendingBriefAction !== null}
-							class="flex-1"
-						>
-							{#if pendingBriefAction === 'saveBrief'}
-								<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-								<span>Menyimpan...</span>
-							{:else}
-								<FloppyDiskIcon class="size-4" aria-hidden="true" />
-								<span>Simpan Draf</span>
-							{/if}
-						</Button>
-						<Button
-							type="submit"
-							variant="blue"
-							formaction="?/submitBrief"
-							disabled={pendingBriefAction !== null}
-							class="flex-1"
-						>
-							{#if pendingBriefAction === 'submitBrief'}
-								<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-								<span>Mengajukan...</span>
-							{:else}
-								<PaperPlaneTiltIcon class="size-4" weight="bold" aria-hidden="true" />
-								<span>Ajukan Review</span>
-							{/if}
-						</Button>
-					</div>
-				</form>
+				<HandoffBriefForm {item} {packages} />
 			{:else}
-				<section
-					aria-label="Isi handoff brief"
-					class="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5"
-				>
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<h3 class="text-sm font-extrabold text-brand-slate">Ringkasan Handoff Brief</h3>
-						{#if item.status === 'approved'}
-							<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-								<LockSimpleIcon class="size-3.5" weight="fill" aria-hidden="true" />
-								Terkunci (Disetujui)
-							</span>
-						{:else if item.status === 'submitted'}
-							<span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue">
-								<LockSimpleIcon class="size-3.5" weight="fill" aria-hidden="true" />
-								Sedang Ditinjau AM
-							</span>
-						{/if}
-					</div>
-
-					<dl class="space-y-3.5 text-sm">
-						<div>
-							<dt class="text-xs font-semibold tracking-[0.04em] text-slate-500 uppercase">
-								Paket Layanan
-							</dt>
-							<dd class="mt-1 font-semibold text-brand-slate">
-								{#if item.packageName}
-									{item.packageName}
-									{#if item.packageSlaDays !== null}
-										<span class="font-normal text-slate-500">
-											(Target SLA onboarding {item.packageSlaDays} hari)
-										</span>
-									{/if}
-								{:else}
-									<span class="text-slate-400">Belum dipilih</span>
-								{/if}
-							</dd>
-						</div>
-
-						<div>
-							<dt class="text-xs font-semibold tracking-[0.04em] text-slate-500 uppercase">
-								Deliverables yang Dijanjikan
-							</dt>
-							<dd
-								class="mt-1 rounded-xl border border-slate-100 bg-brand-surface/60 px-3.5 py-2.5 leading-relaxed whitespace-pre-line text-slate-700"
-							>
-								{item.promisedDeliverables || 'Belum diisi oleh tim Sales.'}
-							</dd>
-						</div>
-
-						<div class="grid gap-3.5 sm:grid-cols-2">
-							<div>
-								<dt class="text-xs font-semibold tracking-[0.04em] text-slate-500 uppercase">
-									Diskon & Ketentuan Khusus
-								</dt>
-								<dd class="mt-1 whitespace-pre-line text-slate-700">
-									{item.specialDiscounts || '—'}
-								</dd>
-							</div>
-							<div>
-								<dt class="text-xs font-semibold tracking-[0.04em] text-slate-500 uppercase">
-									Ringkasan Tenggat / Go-Live
-								</dt>
-								<dd class="mt-1 whitespace-pre-line text-slate-700">
-									{item.deadlinesSummary || '—'}
-								</dd>
-							</div>
-						</div>
-
-						<div>
-							<dt class="text-xs font-semibold tracking-[0.04em] text-slate-500 uppercase">
-								Kendala & Catatan Teknis
-							</dt>
-							<dd class="mt-1 whitespace-pre-line text-slate-700">
-								{item.constraintsNotes || '—'}
-							</dd>
-						</div>
-					</dl>
-
-					{#if item.submittedByName || item.reviewedByName}
-						<div
-							class="flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500"
-						>
-							{#if item.submittedByName}
-								<span>
-									Diajukan oleh <strong class="text-slate-700">{item.submittedByName}</strong>
-									{#if item.submittedAt}· {formatDateId(item.submittedAt)}{/if}
-								</span>
-							{/if}
-							{#if item.reviewedByName}
-								<span>
-									Ditinjau oleh <strong class="text-slate-700">{item.reviewedByName}</strong>
-									{#if item.reviewedAt}· {formatDateId(item.reviewedAt)}{/if}
-								</span>
-							{/if}
-						</div>
-					{/if}
-				</section>
+				<HandoffBriefSummary {item} />
 			{/if}
 
-			<!-- AM / Admin Review Gate Panel -->
 			{#if showReviewPanel}
-				<section
-					aria-label="Panel review Account Manager"
-					class="space-y-4 rounded-2xl border border-blue-200/90 bg-blue-50/40 p-4 sm:p-5"
-				>
-					<div>
-						<h3 class="text-sm font-extrabold text-brand-slate">Keputusan Review Handoff</h3>
-						<p class="text-xs text-slate-600">
-							Terima untuk mengaktifkan akun klien beserta checklist onboarding otomatis, atau minta
-							klarifikasi jika brief belum lengkap.
-						</p>
-					</div>
-
-					<div class="grid gap-4 lg:grid-cols-2">
-						<!-- Approve form -->
-						<form
-							method="post"
-							action="?/approveBrief"
-							class="flex flex-col justify-between gap-3 rounded-xl border border-emerald-200/90 bg-white p-4"
-							use:enhance={({ cancel }) => {
-								if (!accountManagerId) {
-									notify.error('Pilih Account Manager penanggung jawab.');
-									cancel();
-									return;
-								}
-								approving = true;
-								return async ({ result, update }) => {
-									await update({ reset: false });
-									approving = false;
-									toastActionResult(result, {
-										errorFallback: 'Gagal menyetujui handoff brief.',
-										action: (d) =>
-											typeof d.accountId === 'number'
-												? { label: 'Buka Akun', href: `/app/accounts/${d.accountId}` }
-												: null
-									});
-								};
-							}}
-						>
-							<input type="hidden" name="dealId" value={item.dealId} />
-							<input type="hidden" name="briefId" value={item.briefId} />
-
-							<div class="space-y-3">
-								<p class="text-xs font-bold tracking-[0.05em] text-emerald-700 uppercase">
-									Setujui Handoff
-								</p>
-								<div class="space-y-1.5">
-									<Label for="handoff-am-{item.dealId}">Account Manager Penanggung Jawab</Label>
-									<Select
-										id="handoff-am-{item.dealId}"
-										name="accountManagerId"
-										items={amItems}
-										bind:value={accountManagerId}
-										placeholder="Pilih Account Manager"
-										required
-									/>
-								</div>
-								<p class="text-xs leading-relaxed text-slate-500">
-									Otomatis membuat akun klien, tugas onboarding dari template paket, kontrak awal 6
-									bulan, dan tautan portal klien.
-								</p>
-							</div>
-
-							<Button
-								type="submit"
-								variant="teal"
-								fullWidth
-								disabled={approving || requestingClarification || amItems.length === 0}
-							>
-								{#if approving}
-									<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-									<span>Mengaktifkan...</span>
-								{:else}
-									<CheckCircleIcon class="size-4" weight="bold" aria-hidden="true" />
-									<span>Terima</span>
-								{/if}
-							</Button>
-						</form>
-
-						<!-- Request clarification form -->
-						<form
-							method="post"
-							action="?/requestClarification"
-							class="flex flex-col justify-between gap-3 rounded-xl border border-amber-200/90 bg-white p-4"
-							use:enhance={({ cancel }) => {
-								if (!clarificationReasonInput.trim()) {
-									notify.error('Alasan klarifikasi wajib diisi.');
-									cancel();
-									return;
-								}
-								requestingClarification = true;
-								return async ({ result, update }) => {
-									await update({ reset: false });
-									toastActionResult(result, {
-										errorFallback: 'Gagal mengirim permintaan klarifikasi.'
-									});
-									if (result.type === 'success') {
-										clarificationReasonInput = '';
-									}
-									requestingClarification = false;
-								};
-							}}
-						>
-							<input type="hidden" name="dealId" value={item.dealId} />
-							<input type="hidden" name="briefId" value={item.briefId} />
-
-							<div class="space-y-3">
-								<p class="text-xs font-bold tracking-[0.05em] text-amber-700 uppercase">
-									Kembalikan ke Sales
-								</p>
-								<div class="space-y-1.5">
-									<Label for="handoff-clarify-{item.dealId}">
-										Alasan Klarifikasi <span class="text-rose-500">*</span>
-									</Label>
-									<Textarea
-										id="handoff-clarify-{item.dealId}"
-										name="reason"
-										bind:value={clarificationReasonInput}
-										rows={3}
-										required
-										maxlength={2000}
-										placeholder="Sebutkan detail yang kurang jelas, misalnya scope integrasi atau kontak teknis..."
-									/>
-								</div>
-							</div>
-
-							<Button
-								type="submit"
-								variant="outline"
-								fullWidth
-								disabled={approving || requestingClarification}
-								class="border-amber-300 text-amber-900 hover:bg-amber-50"
-							>
-								{#if requestingClarification}
-									<CircleNotchIcon class="size-4 animate-spin" aria-hidden="true" />
-									<span>Mengirim...</span>
-								{:else}
-									<ArrowCounterClockwiseIcon class="size-4" weight="bold" aria-hidden="true" />
-									<span>Minta Klarifikasi</span>
-								{/if}
-							</Button>
-						</form>
-					</div>
-				</section>
+				<HandoffReviewPanel {item} {accountManagers} {currentUserId} />
 			{/if}
 
-			<!-- Stakeholders Mapping -->
 			<StakeholdersSection
 				dealId={item.dealId}
 				contacts={item.contacts}
