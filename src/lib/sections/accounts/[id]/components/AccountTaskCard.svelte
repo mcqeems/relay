@@ -12,7 +12,7 @@
 	import { formatDateId, safeExternalHref } from '#lib/shared/format.ts';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import { requirementTypeMeta, taskOwnerMeta, taskStatusMeta } from '#lib/shared/labels.ts';
-	import type { TaskRow, TaskStatus } from './types.ts';
+	import type { TaskRow, TaskStatus } from '../types.ts';
 
 	let {
 		task,

@@ -35,7 +35,7 @@
 		ServicePackageSummary,
 		StakeholderRow,
 		TaskRow
-	} from './types.ts';
+	} from '../types.ts';
 
 	let {
 		account,

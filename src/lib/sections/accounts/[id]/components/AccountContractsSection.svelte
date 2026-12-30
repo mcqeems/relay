@@ -19,7 +19,7 @@
 	import { contractStatusMeta, toSelectItems, type BadgeTone } from '#lib/shared/labels.ts';
 	import CreateContractDialog from './CreateContractDialog.svelte';
 	import CustomExpansionDialog from './CustomExpansionDialog.svelte';
-	import type { ContractRow, ContractStatus } from './types.ts';
+	import type { ContractRow, ContractStatus } from '../types.ts';
 
 	const statusActionItems: SelectItem[] = toSelectItems(contractStatusMeta);
 

@@ -5,7 +5,7 @@
 	import Card from '#lib/components/ui/Card.svelte';
 	import { formatDateId } from '#lib/shared/format.ts';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
-	import type { BlockerRow } from './types.ts';
+	import type { BlockerRow } from '../types.ts';
 
 	let {
 		blockers,

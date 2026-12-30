@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { ArrowLeftIcon, EyeIcon } from 'phosphor-svelte';
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
-	import AccountContractsSection from './AccountContractsSection.svelte';
-	import AccountHealthSection from './AccountHealthSection.svelte';
-	import AccountOverviewSection from './AccountOverviewSection.svelte';
-	import AccountTasksSection from './AccountTasksSection.svelte';
+	import AccountContractsSection from './components/AccountContractsSection.svelte';
+	import AccountHealthSection from './components/AccountHealthSection.svelte';
+	import AccountOverviewSection from './components/AccountOverviewSection.svelte';
+	import AccountTasksSection from './components/AccountTasksSection.svelte';
 	import type { AccountDetailData } from './types.ts';
 
 	let { data }: { data: AccountDetailData } = $props();

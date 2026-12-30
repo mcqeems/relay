@@ -7,7 +7,7 @@
 	import AccountTaskCard from './AccountTaskCard.svelte';
 	import AddBlockerDialog from './AddBlockerDialog.svelte';
 	import CreateTaskDialog from './CreateTaskDialog.svelte';
-	import type { BlockerRow, TaskRow } from './types.ts';
+	import type { BlockerRow, TaskRow } from '../types.ts';
 
 	let {
 		tasks,

@@ -37,7 +37,7 @@
 		SlaPolicySummary,
 		TouchpointChannel,
 		TouchpointRow
-	} from './types.ts';
+	} from '../types.ts';
 
 	type IconComponent = Component<ComponentProps<typeof PhoneIcon>>;
 

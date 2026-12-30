@@ -4,7 +4,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { accountStatusMeta, toSelectItems } from '#lib/shared/labels.ts';
-	import type { AccountRowData, ManagerOption } from './types.ts';
+	import type { AccountRowData, ManagerOption } from '../types.ts';
 
 	const statusItems: SelectItem[] = toSelectItems(accountStatusMeta);
 

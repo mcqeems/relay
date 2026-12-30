@@ -4,7 +4,7 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { taskOwnerMeta } from '#lib/shared/labels.ts';
-	import type { TaskRow } from './types.ts';
+	import type { TaskRow } from '../types.ts';
 
 	let {
 		open = $bindable(false),

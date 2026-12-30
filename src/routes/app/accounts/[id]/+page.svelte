@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AccountDetailSection from '#lib/sections/accounts/AccountDetailSection.svelte';
+	import AccountSection from '#lib/sections/accounts/[id]/AccountSection.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -9,4 +9,4 @@
 	<title>{data.organization.name} — Akun Klien · RELAY</title>
 </svelte:head>
 
-<AccountDetailSection {data} />
+<AccountSection {data} />
