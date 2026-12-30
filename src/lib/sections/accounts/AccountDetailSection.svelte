@@ -51,8 +51,7 @@
 		>
 			<EyeIcon class="mt-0.5 size-4 shrink-0 text-brand-blue" weight="bold" aria-hidden="true" />
 			<span>
-				Mode <strong>hanya baca</strong>. Peran Sales dapat meninjau seluruh informasi akun,
-				sementara perubahan data dikelola oleh Account Manager atau Admin Ops.
+				Mode <strong>Read Only</strong>.
 			</span>
 		</div>
 	{/if}

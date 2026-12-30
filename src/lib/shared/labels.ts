@@ -84,9 +84,9 @@ export const accountStatusMeta: Record<AccountStatus, StatusMeta> = {
 };
 
 export const healthStatusMeta: Record<HealthStatus, StatusMeta & { shortLabel: string }> = {
-	green: { label: 'Hijau · Sehat', shortLabel: 'Sehat', tone: 'green' },
-	yellow: { label: 'Kuning · Waspada', shortLabel: 'Waspada', tone: 'yellow' },
-	red: { label: 'Merah · Risiko', shortLabel: 'Risiko', tone: 'red' }
+	green: { label: 'Sehat', shortLabel: 'Sehat', tone: 'green' },
+	yellow: { label: 'Waspada', shortLabel: 'Waspada', tone: 'yellow' },
+	red: { label: 'Risiko', shortLabel: 'Risiko', tone: 'red' }
 };
 
 export const taskOwnerMeta: Record<TaskOwnerType, StatusMeta & { optionLabel: string }> = {
