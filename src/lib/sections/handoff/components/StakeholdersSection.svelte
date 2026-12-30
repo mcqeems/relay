@@ -17,7 +17,7 @@
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import { stakeholderRoleMeta, toSelectItems } from '#lib/shared/labels.ts';
 	import { notify } from '#lib/shared/toast.ts';
-	import type { HandoffContact, HandoffStakeholder } from './types.ts';
+	import type { HandoffContact, HandoffStakeholder } from '../types.ts';
 
 	let {
 		dealId,

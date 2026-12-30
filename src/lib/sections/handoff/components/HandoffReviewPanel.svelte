@@ -8,7 +8,7 @@
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import { roleLabels } from '#lib/shared/labels.ts';
 	import { notify } from '#lib/shared/toast.ts';
-	import type { HandoffAccountManager, HandoffQueueItem } from './types.ts';
+	import type { HandoffAccountManager, HandoffQueueItem } from '../types.ts';
 
 	let {
 		item,

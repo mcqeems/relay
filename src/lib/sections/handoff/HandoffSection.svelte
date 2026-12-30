@@ -21,7 +21,7 @@
 	import type { HandoffStatus } from '#lib/shared/enums.ts';
 	import { formatDateId, formatIdr, formatReviewSlaHint } from '#lib/shared/format.ts';
 	import { handoffStatusMeta } from '#lib/shared/labels.ts';
-	import HandoffBriefDialog from './HandoffBriefDialog.svelte';
+	import HandoffBriefDialog from './components/HandoffBriefDialog.svelte';
 	import type { HandoffPageData, HandoffQueueItem } from './types.ts';
 
 	let { data }: { data: HandoffPageData } = $props();

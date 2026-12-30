@@ -6,7 +6,7 @@
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { notify, toastActionResult } from '#lib/shared/toast.ts';
-	import type { HandoffPackage, HandoffQueueItem } from './types.ts';
+	import type { HandoffPackage, HandoffQueueItem } from '../types.ts';
 
 	let {
 		item,

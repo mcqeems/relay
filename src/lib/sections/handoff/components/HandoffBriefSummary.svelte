@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { LockSimpleIcon } from 'phosphor-svelte';
 	import { formatDateId } from '#lib/shared/format.ts';
-	import type { HandoffQueueItem } from './types.ts';
+	import type { HandoffQueueItem } from '../types.ts';
 
 	let { item }: { item: HandoffQueueItem } = $props();
 </script>

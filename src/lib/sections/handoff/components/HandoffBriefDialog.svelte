@@ -21,7 +21,7 @@
 	import HandoffBriefSummary from './HandoffBriefSummary.svelte';
 	import HandoffReviewPanel from './HandoffReviewPanel.svelte';
 	import StakeholdersSection from './StakeholdersSection.svelte';
-	import type { HandoffAccountManager, HandoffPackage, HandoffQueueItem } from './types.ts';
+	import type { HandoffAccountManager, HandoffPackage, HandoffQueueItem } from '../types.ts';
 
 	let {
 		open = $bindable(false),

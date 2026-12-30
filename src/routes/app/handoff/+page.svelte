@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import HandoffQueueSection from '#lib/sections/handoff/HandoffQueueSection.svelte';
+	import HandoffSection from '#lib/sections/handoff/HandoffSection.svelte';
 
 	let { data }: PageProps = $props();
 </script>
@@ -9,4 +9,4 @@
 	<title>Handoff Brief — RELAY</title>
 </svelte:head>
 
-<HandoffQueueSection {data} />
+<HandoffSection {data} />
