@@ -45,28 +45,28 @@
 	> = {
 		success: {
 			card: 'border-emerald-200/90 bg-white',
-			hoverCard: 'hover:border-emerald-300 hover:bg-emerald-50/40',
+			hoverCard: 'hover:border-emerald-300 hover:bg-emerald-50',
 			iconColor: 'text-emerald-600',
 			hint: 'text-emerald-700',
 			icon: CheckCircleIcon
 		},
 		warning: {
 			card: 'border-amber-200/90 bg-white',
-			hoverCard: 'hover:border-amber-300 hover:bg-amber-50/50',
+			hoverCard: 'hover:border-amber-300 hover:bg-amber-50',
 			iconColor: 'text-amber-600',
 			hint: 'text-amber-700',
 			icon: WarningIcon
 		},
 		error: {
 			card: 'border-rose-200/90 bg-white',
-			hoverCard: 'hover:border-rose-300 hover:bg-rose-50/40',
+			hoverCard: 'hover:border-rose-300 hover:bg-rose-50',
 			iconColor: 'text-rose-600',
 			hint: 'text-rose-700',
 			icon: WarningCircleIcon
 		},
 		info: {
 			card: 'border-blue-200/90 bg-white',
-			hoverCard: 'hover:border-blue-300 hover:bg-blue-50/40',
+			hoverCard: 'hover:border-blue-300 hover:bg-blue-50',
 			iconColor: 'text-brand-blue',
 			hint: 'text-brand-blue',
 			icon: InfoIcon

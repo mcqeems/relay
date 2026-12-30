@@ -6,7 +6,6 @@ services:
       db:
         condition: service_healthy
     environment:
-      # allowPublicKeyRetrieval is needed by mysql2 for MySQL 8 caching_sha2_password over the internal network.
       DATABASE_URL: mysql://relay:${MYSQL_PASSWORD:?}@db:3306/relay?allowPublicKeyRetrieval=true
       ORIGIN: ${ORIGIN:?}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
