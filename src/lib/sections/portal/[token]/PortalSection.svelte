@@ -11,9 +11,9 @@
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Separator from '#lib/components/ui/Separator.svelte';
-	import PortalClientTaskCard from './PortalClientTaskCard.svelte';
-	import PortalHeroCard from './PortalHeroCard.svelte';
-	import PortalInternalTimeline from './PortalInternalTimeline.svelte';
+	import PortalClientTaskCard from './components/PortalClientTaskCard.svelte';
+	import PortalHeroCard from './components/PortalHeroCard.svelte';
+	import PortalInternalTimeline from './components/PortalInternalTimeline.svelte';
 	import type { PortalData } from './types.ts';
 
 	let { data }: { data: PortalData } = $props();

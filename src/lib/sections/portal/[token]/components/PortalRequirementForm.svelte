@@ -6,7 +6,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
-	import type { PortalTask } from './types.ts';
+	import type { PortalTask } from '../types.ts';
 
 	let {
 		task,

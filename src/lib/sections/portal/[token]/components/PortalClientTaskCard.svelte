@@ -15,7 +15,7 @@
 	import { formatDateId, safeExternalHref } from '#lib/shared/format.ts';
 	import type { BadgeTone } from '#lib/shared/labels.ts';
 	import PortalRequirementForm from './PortalRequirementForm.svelte';
-	import type { PortalTask, RequirementType } from './types.ts';
+	import type { PortalTask, RequirementType } from '../types.ts';
 
 	const requirementBadgeMeta: Record<RequirementType, { label: string; tone: BadgeTone }> = {
 		link: { label: 'Tautan Eksternal', tone: 'cyan' },

@@ -5,7 +5,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { formatDateId } from '#lib/shared/format.ts';
 	import type { BadgeTone } from '#lib/shared/labels.ts';
-	import type { PortalTask } from './types.ts';
+	import type { PortalTask } from '../types.ts';
 
 	let { tasks }: { tasks: PortalTask[] } = $props();
 

@@ -6,7 +6,7 @@
 	import Progress, { type ProgressTone } from '#lib/components/ui/Progress.svelte';
 	import Separator from '#lib/components/ui/Separator.svelte';
 	import type { BadgeTone } from '#lib/shared/labels.ts';
-	import type { PortalAccountStatus, PortalData } from './types.ts';
+	import type { PortalAccountStatus, PortalData } from '../types.ts';
 
 	type IconComponent = Component<ComponentProps<typeof PackageIcon>>;
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ClientPortalSection from '#lib/sections/portal/ClientPortalSection.svelte';
+	import PortalSection from '#lib/sections/portal/[token]/PortalSection.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -10,4 +10,4 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<ClientPortalSection {data} />
+<PortalSection {data} />
