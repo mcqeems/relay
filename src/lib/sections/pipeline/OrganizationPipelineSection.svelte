@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { deserialize } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import {
 		ArrowLeftIcon,
 		ArrowRightIcon,
@@ -212,7 +212,7 @@
 				'data' in result ? (result.data as PipelineActionData | undefined) : undefined;
 
 			if (result.type === 'success') {
-				await invalidateAll();
+				await refreshAll();
 				clearOptimisticStage(dealId);
 				toastActionResult(result, {
 					successFallback: 'Tahap deal berhasil diperbarui.',
