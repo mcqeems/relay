@@ -70,6 +70,7 @@ export function calculateExecutiveKpis(
 	},
 	now = new Date()
 ): ExecutiveKpis {
+	// Average Time To Board
 	const completedAccounts = accounts.filter((account) => account.onboardingCompletedAt !== null);
 	const avgTimeToOnboardDays =
 		completedAccounts.length === 0
@@ -83,6 +84,7 @@ export function calculateExecutiveKpis(
 						100
 				) / 100;
 
+	// HandOff Rejection Rate
 	const eligibleBriefsCount = briefs.filter(
 		(brief) => brief.submittedAt !== null || brief.rejectionCount > 0
 	).length;
@@ -90,6 +92,7 @@ export function calculateExecutiveKpis(
 	const handoffRejectionRatePct =
 		eligibleBriefsCount === 0 ? 0 : Math.round((totalRejections / eligibleBriefsCount) * 1000) / 10;
 
+	// Build up for Pipeline Vector & Net Revenue Retention
 	const stageById = new Map(stages.map((stage) => [stage.id, stage]));
 	let openDealsCount = 0;
 	let openDealsValueSum = 0;
@@ -116,6 +119,7 @@ export function calculateExecutiveKpis(
 		}
 	}
 
+	// Pipeline Velocity
 	let pipelineVelocityIdrPerDay = 0;
 	const closedDealsCount = wonDealsCount + lostDealsCount;
 	if (openDealsCount > 0 && closedDealsCount > 0 && wonDealsCount > 0) {
@@ -124,6 +128,7 @@ export function calculateExecutiveKpis(
 		pipelineVelocityIdrPerDay = Math.round((openDealsValueSum * winRate) / avgCycleDays);
 	}
 
+	// Build up for Net Revenue Retention
 	let baselineContractValue = 0;
 	let retainedContractValue = 0;
 	for (const contractRow of contracts) {
@@ -137,6 +142,7 @@ export function calculateExecutiveKpis(
 		}
 	}
 
+	// Net Revenue Retention
 	const nrrPct =
 		baselineContractValue > 0
 			? Math.round(((retainedContractValue + wonExpansionValue) / baselineContractValue) * 1000) /
