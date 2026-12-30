@@ -4,7 +4,7 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
-	import type { ServicePackageRow } from './types.ts';
+	import type { ServicePackageRow } from '../types.ts';
 
 	const fieldPrefix = $props.id();
 

@@ -11,7 +11,7 @@
 	import { formatDateId } from '#lib/shared/format.ts';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import { roleBadgeTones, roleLabels } from '#lib/shared/labels.ts';
-	import type { UserSettingsRow } from './types.ts';
+	import type { UserSettingsRow } from '../types.ts';
 
 	const roleItems: SelectItem[] = userRoleValues.map((value) => ({
 		value,

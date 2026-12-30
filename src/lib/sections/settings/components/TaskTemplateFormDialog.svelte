@@ -11,7 +11,7 @@
 		ServicePackageRow,
 		TaskOwnerType,
 		TaskTemplateRow
-	} from './types.ts';
+	} from '../types.ts';
 
 	const fieldPrefix = $props.id();
 

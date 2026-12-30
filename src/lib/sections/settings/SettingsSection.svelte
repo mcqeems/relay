@@ -1,9 +1,9 @@
 <script lang="ts">
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
-	import PackagesSettingsSection from './PackagesSettingsSection.svelte';
-	import SlaSettingsSection from './SlaSettingsSection.svelte';
-	import StagesSettingsSection from './StagesSettingsSection.svelte';
-	import UsersSettingsSection from './UsersSettingsSection.svelte';
+	import PackagesSettingsSection from './components/PackagesSettingsSection.svelte';
+	import SlaSettingsSection from './components/SlaSettingsSection.svelte';
+	import StagesSettingsSection from './components/StagesSettingsSection.svelte';
+	import UsersSettingsSection from './components/UsersSettingsSection.svelte';
 	import type { ServicePackageRow, SlaPolicyRow, StageRow, UserSettingsRow } from './types.ts';
 
 	let {

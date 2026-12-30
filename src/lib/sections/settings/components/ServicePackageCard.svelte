@@ -10,7 +10,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { requirementTypeMeta, taskOwnerMeta } from '#lib/shared/labels.ts';
-	import type { ServicePackageRow, TaskTemplateRow } from './types.ts';
+	import type { ServicePackageRow, TaskTemplateRow } from '../types.ts';
 
 	let {
 		servicePackage,

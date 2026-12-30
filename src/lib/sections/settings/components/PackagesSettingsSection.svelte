@@ -7,7 +7,7 @@
 	import PackageFormDialog from './PackageFormDialog.svelte';
 	import ServicePackageCard from './ServicePackageCard.svelte';
 	import TaskTemplateFormDialog from './TaskTemplateFormDialog.svelte';
-	import type { ServicePackageRow, TaskTemplateRow } from './types.ts';
+	import type { ServicePackageRow, TaskTemplateRow } from '../types.ts';
 
 	let { packages }: { packages: ServicePackageRow[] } = $props();
 

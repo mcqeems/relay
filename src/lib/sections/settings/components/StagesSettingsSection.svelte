@@ -6,7 +6,7 @@
 	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import StageFormDialog from './StageFormDialog.svelte';
-	import type { StageRow } from './types.ts';
+	import type { StageRow } from '../types.ts';
 
 	let { stages }: { stages: StageRow[] } = $props();
 

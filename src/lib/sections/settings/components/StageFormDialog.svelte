@@ -4,7 +4,7 @@
 	import FormDialog from '#lib/components/ui/FormDialog.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
-	import type { StageRow } from './types.ts';
+	import type { StageRow } from '../types.ts';
 
 	const fieldPrefix = $props.id();
 

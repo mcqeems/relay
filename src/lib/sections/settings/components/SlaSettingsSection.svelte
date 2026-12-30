@@ -8,7 +8,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import { formatDateId } from '#lib/shared/format.ts';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
-	import type { SlaPolicyRow } from './types.ts';
+	import type { SlaPolicyRow } from '../types.ts';
 
 	let { policy }: { policy: SlaPolicyRow | null } = $props();
 
