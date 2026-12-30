@@ -8,7 +8,7 @@
 	import { formatIdr, formatIdrCompact } from '#lib/shared/format.ts';
 	import { handoffStatusMeta } from '#lib/shared/labels.ts';
 	import DealActionMenu from './DealActionMenu.svelte';
-	import type { PipelineDealRow, PipelineStageRow } from './types.ts';
+	import type { PipelineDealRow, PipelineStageRow } from '../../shared/types.ts';
 
 	const CLOSED_COLUMN_LIMIT = 3;
 

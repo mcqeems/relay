@@ -13,7 +13,7 @@
 	import { formatDateId, formatIdr, formatIdrInputPreview } from '#lib/shared/format.ts';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import { quoteStatusMeta, toSelectItems } from '#lib/shared/labels.ts';
-	import type { PipelineDealRow, PipelineStageRow, QuoteStatus } from './types.ts';
+	import type { PipelineDealRow, PipelineStageRow, QuoteStatus } from '../../shared/types.ts';
 
 	const quoteStatusItems: SelectItem[] = toSelectItems(quoteStatusMeta);
 

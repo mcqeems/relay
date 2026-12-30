@@ -4,10 +4,10 @@
 	import KpiCard from '#lib/components/ui/KpiCard.svelte';
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
 	import { formatIdrCompact } from '#lib/shared/format.ts';
-	import DealFormDialog from './DealFormDialog.svelte';
-	import LeadsSection from './LeadsSection.svelte';
-	import OrganizationFormDialog from './OrganizationFormDialog.svelte';
-	import OrganizationPipelineTable from './OrganizationPipelineTable.svelte';
+	import LeadsSection from './components/LeadsSection.svelte';
+	import OrganizationPipelineTable from './components/OrganizationPipelineTable.svelte';
+	import DealFormDialog from './shared/DealFormDialog.svelte';
+	import OrganizationFormDialog from './shared/OrganizationFormDialog.svelte';
 	import type {
 		LeadRow,
 		OrganizationOption,
@@ -16,7 +16,7 @@
 		PipelineStageRow,
 		PipelineUserOption,
 		ServicePackageOption
-	} from './types.ts';
+	} from './shared/types.ts';
 
 	let {
 		currentUserId,

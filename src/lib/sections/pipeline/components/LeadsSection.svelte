@@ -25,7 +25,7 @@
 		OrganizationOption,
 		PipelineUserOption,
 		ServicePackageOption
-	} from './types.ts';
+	} from '../shared/types.ts';
 
 	const editableLeadStatusItems: SelectItem[] = toSelectItems(leadStatusMeta, [
 		'new',

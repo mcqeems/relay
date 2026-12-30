@@ -5,7 +5,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
-	import type { OrganizationOption, PipelineUserOption } from './types.ts';
+	import type { OrganizationOption, PipelineUserOption } from '../shared/types.ts';
 
 	let {
 		open = $bindable(false),

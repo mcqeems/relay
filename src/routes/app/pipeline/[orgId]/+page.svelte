@@ -1,5 +1,5 @@
 <script lang="ts">
-	import OrganizationPipelineSection from '#lib/sections/pipeline/OrganizationPipelineSection.svelte';
+	import OrganizationPipelineSection from '#lib/sections/pipeline/[orgId]/OrganizationPipelineSection.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

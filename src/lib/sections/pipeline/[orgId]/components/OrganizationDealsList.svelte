@@ -13,7 +13,7 @@
 	import { formatDateId, formatIdr, formatIdrCompact } from '#lib/shared/format.ts';
 	import { handoffStatusMeta, type BadgeTone } from '#lib/shared/labels.ts';
 	import DealActionMenu from './DealActionMenu.svelte';
-	import type { PipelineDealRow, PipelineStageRow } from './types.ts';
+	import type { PipelineDealRow, PipelineStageRow } from '../../shared/types.ts';
 
 	let {
 		deals,

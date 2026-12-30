@@ -14,7 +14,7 @@
 	import Card from '#lib/components/ui/Card.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { safeExternalHref } from '#lib/shared/format.ts';
-	import type { ContactRow, OrganizationRow } from './types.ts';
+	import type { ContactRow, OrganizationRow } from '../../shared/types.ts';
 
 	let {
 		organization,

@@ -6,7 +6,7 @@
 	import Label from '#lib/components/ui/Label.svelte';
 	import Select, { type SelectItem } from '#lib/components/ui/Select.svelte';
 	import { formatIdrInputPreview } from '#lib/shared/format.ts';
-	import type { LeadRow, ServicePackageOption } from './types.ts';
+	import type { LeadRow, ServicePackageOption } from '../shared/types.ts';
 
 	let {
 		open = $bindable(false),

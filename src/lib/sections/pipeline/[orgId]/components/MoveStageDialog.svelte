@@ -4,7 +4,7 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
-	import type { PipelineDealRow, PipelineStageRow } from './types.ts';
+	import type { PipelineDealRow, PipelineStageRow } from '../../shared/types.ts';
 
 	let {
 		open = $bindable(false),

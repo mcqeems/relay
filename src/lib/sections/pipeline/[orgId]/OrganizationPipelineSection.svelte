@@ -22,14 +22,14 @@
 	import Tabs, { TabsContent, type TabItem } from '#lib/components/ui/Tabs.svelte';
 	import { formatIdrCompact, safeExternalHref } from '#lib/shared/format.ts';
 	import { notify, toastActionResult } from '#lib/shared/toast.ts';
-	import ContactFormDialog from './ContactFormDialog.svelte';
-	import DealFormDialog from './DealFormDialog.svelte';
-	import MoveStageDialog from './MoveStageDialog.svelte';
-	import OrganizationDealsBoard from './OrganizationDealsBoard.svelte';
-	import OrganizationDealsList from './OrganizationDealsList.svelte';
-	import OrganizationFormDialog from './OrganizationFormDialog.svelte';
-	import OrganizationProfileTab from './OrganizationProfileTab.svelte';
-	import QuotesDialog from './QuotesDialog.svelte';
+	import DealFormDialog from '../shared/DealFormDialog.svelte';
+	import OrganizationFormDialog from '../shared/OrganizationFormDialog.svelte';
+	import ContactFormDialog from './components/ContactFormDialog.svelte';
+	import MoveStageDialog from './components/MoveStageDialog.svelte';
+	import OrganizationDealsBoard from './components/OrganizationDealsBoard.svelte';
+	import OrganizationDealsList from './components/OrganizationDealsList.svelte';
+	import OrganizationProfileTab from './components/OrganizationProfileTab.svelte';
+	import QuotesDialog from './components/QuotesDialog.svelte';
 	import type {
 		ContactRow,
 		OrganizationPipelineStats,
@@ -39,7 +39,7 @@
 		PipelineStageRow,
 		PipelineUserOption,
 		ServicePackageOption
-	} from './types.ts';
+	} from '../shared/types.ts';
 
 	type ViewMode = 'list' | 'board';
 	type DealFilter = 'all' | 'active' | 'won' | 'lost';

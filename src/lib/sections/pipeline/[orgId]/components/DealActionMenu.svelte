@@ -9,7 +9,7 @@
 		DropdownMenuItem,
 		menuItemClass
 	} from '#lib/components/ui/DropdownMenu.svelte';
-	import type { PipelineDealRow } from './types.ts';
+	import type { PipelineDealRow } from '../../shared/types.ts';
 
 	let {
 		deal,

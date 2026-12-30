@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PipelineOverviewSection from '#lib/sections/pipeline/PipelineOverviewSection.svelte';
+	import PipelineSection from '#lib/sections/pipeline/PipelineSection.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -9,7 +9,7 @@
 	<title>Pipeline &amp; Deal Engine — RELAY</title>
 </svelte:head>
 
-<PipelineOverviewSection
+<PipelineSection
 	currentUserId={data.user.id}
 	canEdit={data.canEdit}
 	stages={data.stages}

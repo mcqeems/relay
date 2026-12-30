@@ -17,7 +17,7 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import { formatDateId, formatIdr, formatIdrCompact } from '#lib/shared/format.ts';
 	import type { BadgeTone } from '#lib/shared/labels.ts';
-	import type { OrganizationSummaryRow } from './types.ts';
+	import type { OrganizationSummaryRow } from '../shared/types.ts';
 
 	type OrganizationFilter = 'all' | 'active' | 'needs_quote' | 'won' | 'empty';
 	type SortKey = 'name' | 'openValue' | 'wonValue' | 'targetDate' | 'activityDate';
