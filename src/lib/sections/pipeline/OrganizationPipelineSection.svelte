@@ -316,8 +316,7 @@
 		>
 			<InfoIcon class="mt-0.5 size-5 shrink-0 text-brand-blue" weight="fill" aria-hidden="true" />
 			<span>
-				Mode hanya-baca (Account Manager). Anda dapat melihat seluruh deal, penawaran, dan kontak
-				organisasi ini.
+				Mode Read-Only. Anda dapat melihat seluruh deal, penawaran, dan kontak organisasi ini.
 			</span>
 		</div>
 	{/if}

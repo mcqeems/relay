@@ -209,7 +209,7 @@
 				weight="fill"
 				aria-hidden="true"
 			/>
-			<span>Mode hanya-baca untuk peran Account Manager.</span>
+			<span>Mode Read-Only.</span>
 		</div>
 	{/if}
 

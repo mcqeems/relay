@@ -93,10 +93,9 @@
 		>
 			<InfoIcon class="mt-0.5 size-5 shrink-0 text-brand-blue" weight="fill" aria-hidden="true" />
 			<div>
-				<p class="font-bold">Mode Hanya-Baca (Account Manager)</p>
+				<p class="font-bold">Mode Read-Only</p>
 				<p class="mt-0.5 text-xs leading-relaxed text-blue-900/90">
-					Anda dapat memantau ringkasan pipeline setiap organisasi dan detail deal. Perubahan data
-					hanya diizinkan untuk peran Sales dan Admin Ops.
+					Anda masih dapat memantau ringkasan pipeline setiap organisasi dan detail deal.
 				</p>
 			</div>
 		</div>
