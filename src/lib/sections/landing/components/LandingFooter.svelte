@@ -1,7 +1,7 @@
 <script lang="ts">
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
-	import { footerColumns } from './landingData.ts';
-	import { revealOnView } from './motion/attach.ts';
+	import { footerColumns } from '../landingData.ts';
+	import { revealOnView } from '../motion/attach.ts';
 </script>
 
 <footer class="border-t border-white/10 bg-brand-slate text-slate-300">

@@ -5,14 +5,14 @@
 	import cornerDiagonalSlashes from '#lib/assets/svg/etc/corner-diagonal-slashes.svg';
 	import cornerSteppedTeal from '#lib/assets/svg/etc/corner-stepped-teal.svg';
 	import FoldedRibbonTab from './FoldedRibbonTab.svelte';
-	import { fillBarOnView, revealOnView, svgViewportPause } from './motion/attach.ts';
-	import BrokenArrowsIcon from './svg/BrokenArrowsIcon.svelte';
-	import CheckBoxIcon from './svg/CheckBoxIcon.svelte';
-	import ChurnDeclineChart from './svg/ChurnDeclineChart.svelte';
-	import DotMatrixGrid from './svg/DotMatrixGrid.svelte';
-	import IconVoiceBars from './svg/IconVoiceBars.svelte';
-	import SlaTimerIcon from './svg/SlaTimerIcon.svelte';
-	import VoiceWaveform from './svg/VoiceWaveform.svelte';
+	import { fillBarOnView, revealOnView, svgViewportPause } from '../motion/attach.ts';
+	import BrokenArrowsIcon from '../svg/BrokenArrowsIcon.svelte';
+	import CheckBoxIcon from '../svg/CheckBoxIcon.svelte';
+	import ChurnDeclineChart from '../svg/ChurnDeclineChart.svelte';
+	import DotMatrixGrid from '../svg/DotMatrixGrid.svelte';
+	import IconVoiceBars from '../svg/IconVoiceBars.svelte';
+	import SlaTimerIcon from '../svg/SlaTimerIcon.svelte';
+	import VoiceWaveform from '../svg/VoiceWaveform.svelte';
 
 	const chatLines = ['w-full', 'w-[88%]', 'w-[95%]', 'w-[50%]'] as const;
 

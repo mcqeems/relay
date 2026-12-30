@@ -1,8 +1,8 @@
 <script lang="ts">
 	import meshNetwork from '#lib/assets/images/mesh-network.webp';
 	import FoldedRibbonTab from './FoldedRibbonTab.svelte';
-	import { fillBarOnView, parallaxScroll, revealOnView } from './motion/attach.ts';
-	import IconLockGradient from './svg/IconLockGradient.svelte';
+	import { fillBarOnView, parallaxScroll, revealOnView } from '../motion/attach.ts';
+	import IconLockGradient from '../svg/IconLockGradient.svelte';
 
 	const handoffChecks = [
 		'Brief sales terverifikasi',

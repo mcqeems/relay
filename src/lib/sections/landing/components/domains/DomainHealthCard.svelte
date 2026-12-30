@@ -1,10 +1,10 @@
 <script lang="ts">
 	import cornerSteppedPurple from '#lib/assets/svg/etc/corner-stepped-purple.svg';
-	import { countUpOnView, revealOnView } from '../motion/attach.ts';
-	import ContractCheckIcon from '../svg/ContractCheckIcon.svelte';
-	import ExpansionEngineIcon from '../svg/ExpansionEngineIcon.svelte';
-	import HealthIndicatorIcon from '../svg/HealthIndicatorIcon.svelte';
-	import HealthRadarChart from '../svg/HealthRadarChart.svelte';
+	import { countUpOnView, revealOnView } from '../../motion/attach.ts';
+	import ContractCheckIcon from '../../svg/ContractCheckIcon.svelte';
+	import ExpansionEngineIcon from '../../svg/ExpansionEngineIcon.svelte';
+	import HealthIndicatorIcon from '../../svg/HealthIndicatorIcon.svelte';
+	import HealthRadarChart from '../../svg/HealthRadarChart.svelte';
 
 	const healthLegend = [
 		{ label: 'Hijau', colorClass: 'bg-brand-teal' },

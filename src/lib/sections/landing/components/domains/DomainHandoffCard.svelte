@@ -1,10 +1,10 @@
 <script lang="ts">
 	import avatarUser from '#lib/assets/svg/etc/avatar-user.svg';
-	import { fillBarOnView, revealOnView } from '../motion/attach.ts';
-	import HandoffGateIcon from '../svg/HandoffGateIcon.svelte';
-	import HexMeshGraphic from '../svg/HexMeshGraphic.svelte';
-	import NodeMeshAccent from '../svg/NodeMeshAccent.svelte';
-	import SlaTimerIcon from '../svg/SlaTimerIcon.svelte';
+	import { fillBarOnView, revealOnView } from '../../motion/attach.ts';
+	import HandoffGateIcon from '../../svg/HandoffGateIcon.svelte';
+	import HexMeshGraphic from '../../svg/HexMeshGraphic.svelte';
+	import NodeMeshAccent from '../../svg/NodeMeshAccent.svelte';
+	import SlaTimerIcon from '../../svg/SlaTimerIcon.svelte';
 
 	const stakeholderNodes = [
 		{ color: '#00c49f', checked: true, widthClass: 'w-full' },

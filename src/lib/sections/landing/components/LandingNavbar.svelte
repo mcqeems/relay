@@ -3,7 +3,7 @@
 	import closeIcon from '#lib/assets/svg/etc/icon-close.svg';
 	import menuIcon from '#lib/assets/svg/etc/icon-menu.svg';
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
-	import { scrollProgressFallback } from './motion/attach.ts';
+	import { scrollProgressFallback } from '../motion/attach.ts';
 
 	let menuOpen = $state(false);
 	let scrollY = $state(0);

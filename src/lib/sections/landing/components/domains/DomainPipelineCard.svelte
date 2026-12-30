@@ -1,8 +1,8 @@
 <script lang="ts">
 	import avatarUser from '#lib/assets/svg/etc/avatar-user.svg';
-	import { revealOnView } from '../motion/attach.ts';
-	import DealPipelineIcon from '../svg/DealPipelineIcon.svelte';
-	import PipelineConnectors from '../svg/PipelineConnectors.svelte';
+	import { revealOnView } from '../../motion/attach.ts';
+	import DealPipelineIcon from '../../svg/DealPipelineIcon.svelte';
+	import PipelineConnectors from '../../svg/PipelineConnectors.svelte';
 
 	const negotiationAvatarColors = ['#cbd5e1', '#e2e8f0'] as const;
 	const gateChecklist = ['Penawaran terverifikasi', 'Syarat tahap lengkap'] as const;

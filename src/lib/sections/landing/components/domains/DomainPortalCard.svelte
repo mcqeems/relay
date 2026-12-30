@@ -2,8 +2,8 @@
 	import avatarDark from '#lib/assets/svg/etc/avatar-dark.svg';
 	import documentIcon from '#lib/assets/svg/etc/icon-document.svg';
 	import FoldedRibbonTab from '../FoldedRibbonTab.svelte';
-	import { fillBarOnView, revealOnView } from '../motion/attach.ts';
-	import ClientPortalIcon from '../svg/ClientPortalIcon.svelte';
+	import { fillBarOnView, revealOnView } from '../../motion/attach.ts';
+	import ClientPortalIcon from '../../svg/ClientPortalIcon.svelte';
 
 	const portalDocuments = ['Logo & panduan merek', 'Akses akun iklan'] as const;
 </script>

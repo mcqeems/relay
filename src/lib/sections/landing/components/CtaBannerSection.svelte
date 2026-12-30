@@ -1,7 +1,7 @@
 <script lang="ts">
 	import arrowRightIcon from '#lib/assets/svg/etc/icon-arrow-right.svg';
-	import { parallaxScroll, revealOnView } from './motion/attach.ts';
-	import HandoffFlowRibbons from './svg/HandoffFlowRibbons.svelte';
+	import { parallaxScroll, revealOnView } from '../motion/attach.ts';
+	import HandoffFlowRibbons from '../svg/HandoffFlowRibbons.svelte';
 </script>
 
 <section

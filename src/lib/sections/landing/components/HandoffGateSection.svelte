@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { handoffStages } from './landingData.ts';
-	import { parallaxScroll, revealOnView } from './motion/attach.ts';
-	import GateChevrons from './svg/GateChevrons.svelte';
-	import HexMeshGraphic from './svg/HexMeshGraphic.svelte';
+	import { handoffStages } from '../landingData.ts';
+	import { parallaxScroll, revealOnView } from '../motion/attach.ts';
+	import GateChevrons from '../svg/GateChevrons.svelte';
+	import HexMeshGraphic from '../svg/HexMeshGraphic.svelte';
 </script>
 
 <section

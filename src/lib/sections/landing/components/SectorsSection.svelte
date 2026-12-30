@@ -1,10 +1,10 @@
 <script lang="ts">
 	import sectorSlashes from '#lib/assets/svg/etc/sector-slashes.svg';
-	import { sectors } from './landingData.ts';
-	import { revealOnView } from './motion/attach.ts';
-	import DealPipelineIcon from './svg/DealPipelineIcon.svelte';
-	import ExpansionEngineIcon from './svg/ExpansionEngineIcon.svelte';
-	import HandoffGateIcon from './svg/HandoffGateIcon.svelte';
+	import { sectors } from '../landingData.ts';
+	import { revealOnView } from '../motion/attach.ts';
+	import DealPipelineIcon from '../svg/DealPipelineIcon.svelte';
+	import ExpansionEngineIcon from '../svg/ExpansionEngineIcon.svelte';
+	import HandoffGateIcon from '../svg/HandoffGateIcon.svelte';
 
 	const sectorIcons = {
 		pipeline: DealPipelineIcon,

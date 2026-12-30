@@ -2,7 +2,7 @@
 	import arrowRightIcon from '#lib/assets/svg/etc/icon-arrow-right.svg';
 	import playIcon from '#lib/assets/svg/etc/icon-play.svg';
 	import HeroVisualCollage from './HeroVisualCollage.svelte';
-	import { revealOnView } from './motion/attach.ts';
+	import { revealOnView } from '../motion/attach.ts';
 	import KosRindangLogo from '#lib/assets/images/kos_rindang_logo.png';
 	import TibyLogo from '#lib/assets/images/tiby_logo.png';
 	import GoogleReviewCard from '#lib/assets/images/review_card_logo.jpeg';

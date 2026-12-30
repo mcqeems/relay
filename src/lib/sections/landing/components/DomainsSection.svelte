@@ -3,7 +3,7 @@
 	import DomainHealthCard from './domains/DomainHealthCard.svelte';
 	import DomainPipelineCard from './domains/DomainPipelineCard.svelte';
 	import DomainPortalCard from './domains/DomainPortalCard.svelte';
-	import { revealOnView } from './motion/attach.ts';
+	import { revealOnView } from '../motion/attach.ts';
 </script>
 
 <section id="domain" class="relative scroll-mt-20 overflow-x-clip py-20 lg:py-24">
