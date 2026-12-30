@@ -163,7 +163,7 @@
 	description={mode === 'create'
 		? 'Catat peluang baru di tahap awal pipeline sebelum mengirim penawaran.'
 		: isLocked
-			? 'Deal ini telah Closed-Won dan dikunci untuk menjaga integritas nilai kontrak dan handoff.'
+			? 'Deal ini telah Closed-Won dan dikunci.'
 			: 'Perbarui informasi finansial, paket layanan, dan estimasi closing deal.'}
 	maxWidth="lg"
 >
@@ -188,16 +188,6 @@
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center gap-2 pl-6">
-				{#if handoff}
-					<a
-						href="/app/handoff"
-						class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-emerald-300/80 bg-white px-2.5 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/60"
-					>
-						<Badge tone={handoff.tone} dot>{handoff.label}</Badge>
-						<span>Buka Handoff Gate</span>
-						<ArrowRightIcon class="size-3.5" weight="bold" aria-hidden="true" />
-					</a>
-				{/if}
 				{#if deal.clientAccountId}
 					<a
 						href={`/app/accounts/${deal.clientAccountId}`}
@@ -362,9 +352,6 @@
 							class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5"
 						>
 							<Badge tone={deal.isLocked ? 'green' : 'blue'} dot>{deal.stageName}</Badge>
-							{#if hasClientAccount}
-								<Badge tone="teal">Akun Klien Aktif</Badge>
-							{/if}
 						</div>
 					</div>
 				{/if}
@@ -403,7 +390,7 @@
 						value="true"
 						bind:checked={isExpansion}
 						disabled={isReadOnly}
-						label="Tandai sebagai deal Ekspansi / Perpanjangan"
+						label="Ekspansi Kontrak"
 					/>
 				</div>
 			</div>
@@ -467,9 +454,7 @@
 				{/if}
 			</div>
 		{:else if mode === 'edit' && canEdit && hasClientAccount}
-			<p class="mt-4 text-xs text-slate-500">
-				Deal ini tidak dapat dihapus karena sudah terhubung dengan akun klien aktif.
-			</p>
+			<p class="mt-4 text-xs text-slate-500">Deal ini tidak dapat diubah atau dihapus.</p>
 		{/if}
 	{/if}
 

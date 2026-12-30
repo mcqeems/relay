@@ -32,7 +32,7 @@
 	const controlId = $derived(id ?? fallbackId);
 </script>
 
-<div class={['inline-flex items-start gap-2.5', className]}>
+<div class={['inline-flex items-center gap-2.5', className]}>
 	<BitsCheckbox.Root
 		id={controlId}
 		bind:checked
@@ -42,7 +42,7 @@
 		{disabled}
 		{required}
 		{onCheckedChange}
-		class="mt-0.5 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white text-white shadow-xs transition-colors hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60 data-[state=checked]:border-brand-blue data-[state=checked]:bg-brand-blue data-[state=indeterminate]:border-brand-blue data-[state=indeterminate]:bg-brand-blue"
+		class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white text-white shadow-xs transition-colors hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60 data-[state=checked]:border-brand-blue data-[state=checked]:bg-brand-blue data-[state=indeterminate]:border-brand-blue data-[state=indeterminate]:bg-brand-blue"
 	>
 		{#snippet children({ checked: isChecked, indeterminate: isIndeterminate })}
 			{#if isIndeterminate}
