@@ -2,7 +2,7 @@
 	import KpiCard, { type KpiDeltaTone } from '#lib/components/ui/KpiCard.svelte';
 	import type { UserRole } from '#lib/shared/enums.ts';
 	import { formatDurationDays, formatIdrCompact, formatPercent } from '#lib/shared/format.ts';
-	import type { DashboardData } from './types.ts';
+	import type { DashboardData } from '../types.ts';
 
 	type KpiItem = {
 		label: string;

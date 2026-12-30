@@ -5,9 +5,9 @@
 	import type { UserRole } from '#lib/shared/enums.ts';
 	import { enhanceWithToast } from '#lib/shared/forms.ts';
 	import { formatAutomationSummary, type AutomationDelta } from '#lib/shared/labels.ts';
-	import DashboardDistributionGrid from './DashboardDistributionGrid.svelte';
-	import DashboardFeedsGrid from './DashboardFeedsGrid.svelte';
-	import DashboardKpiStrip from './DashboardKpiStrip.svelte';
+	import DashboardDistributionGrid from './components/DashboardDistributionGrid.svelte';
+	import DashboardFeedsGrid from './components/DashboardFeedsGrid.svelte';
+	import DashboardKpiStrip from './components/DashboardKpiStrip.svelte';
 	import type { DashboardData } from './types.ts';
 
 	let { data }: { data: DashboardData } = $props();

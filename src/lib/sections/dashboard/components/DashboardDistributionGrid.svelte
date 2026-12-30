@@ -5,7 +5,7 @@
 	import { accountStatusValues, type AccountStatus, type HealthStatus } from '#lib/shared/enums.ts';
 	import { formatIdrCompact } from '#lib/shared/format.ts';
 	import { accountStatusMeta, healthStatusMeta } from '#lib/shared/labels.ts';
-	import type { DashboardStageSummary } from './types.ts';
+	import type { DashboardStageSummary } from '../types.ts';
 
 	let {
 		stageDistribution,
