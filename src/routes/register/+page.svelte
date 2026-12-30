@@ -1,5 +1,5 @@
 <script lang="ts">
-	import RegisterFormSection from '#lib/sections/auth/RegisterFormSection.svelte';
+	import RegisterSection from '#lib/sections/register/RegisterSection.svelte';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
@@ -9,4 +9,4 @@
 	<title>Daftar — RELAY</title>
 </svelte:head>
 
-<RegisterFormSection {form} />
+<RegisterSection {form} />
